@@ -97,7 +97,7 @@
 @media (max-height: 760px) and (orientation: portrait) {
   .p-start h1 { font-size: 42px; margin-top: 10px; } .p-start .lead { font-size: 18px; margin-top: 4px; } .p-start .how { margin: 7px 0 9px; font-size: 14.5px; gap: 1px; } .p-start .p-btn, .p-start .p-field { min-height: 50px; font-size: 20px; padding-inline: 10px; } .p-acts { gap: 8px; }
   .p-award { padding: 25px 24px 16px; } .p-award h1 { font-size: 38px; margin-top: 2px; } .p-award .txt { font-size: 18px; margin-top: 6px; } .p-award .pic { margin-top: 8px; } .p-award .p-num { font-size: 46px; } .p-award .p-num.long { font-size: 38px; } .p-award .rank { font-size: 23px; margin-top: 8px; } .p-award .sign { margin-top: 4px; }
-  .p-over .p-acts { position: sticky; bottom: calc(var(--p-sb) * -1); background: var(--p-blue); padding: 8px 0 var(--p-sb); margin-bottom: calc(var(--p-sb) * -1); z-index: 2; } .p-over .p-btn { min-height: 50px; font-size: 20px; } .p-over .p-acts .y { min-height: 56px; font-size: 24px; }
+  .p-over .p-btn { min-height: 50px; font-size: 20px; } .p-over .p-acts .y { min-height: 56px; font-size: 24px; }
   .p-sorry { --row: 32px; font-size: 21px; padding-top: 10px; } .p-sorry h1 { font-size: 34px; } .p-sorry img { width: 112px; height: 112px; }
 }
 @media (max-height: 600px) and (orientation: portrait) { .p-start h1 { font-size: 36px; margin-top: 6px; } .p-start .how { font-size: 13.5px; margin: 5px 0 6px; } .p-start .p-btn, .p-start .p-field { min-height: 44px; } .p-start .tip { font-size: 12.5px; } .p-start .p-text { min-height: 40px; } .p-acts { gap: 6px; } }
@@ -141,3 +141,15 @@
 
 /* 카메라 위의 '가로로 돌려 주세요' */
 #rotate { background: var(--p-lane); color: var(--p-ink); } #rotate svg { stroke: var(--p-ink); } #rotate svg [fill^="#"] { fill: #fff; } #rotate b { font: 400 31px/1.1 var(--p-title); }
+
+/* 기록 도전장 (challenge.js), 결과 글 보내기 */
+.p-start.dared .p-acts > :not(.dare), .p-start.dared #book, .p-start.dared #bookText, .p-start.dared #record, .p-start.dared #blades, .p-start.dared .p-seg, .p-start.dared .p-today-tag, .p-start.dared .how { display: none; }
+.dare.wide:not(button) { display: grid; gap: 4px; margin: 14px 0 4px; } .dare > b { font: 800 24px/1.15 var(--p-label); } .dare > .p-num { font-size: clamp(52px, 17vw, 76px); font-weight: 400; font-variant-numeric: tabular-nums; } .dare > .p-num.long { font-size: clamp(40px, 13vw, 58px); } .dare > span { font-weight: 600; text-wrap: balance; } .p-start #btnDare { min-height: 64px; font-size: 27px; }
+.vs-line { font-size: 15px; line-height: 1.35; text-align: center; text-wrap: balance; } .vs-line:empty { display: none; } .vs-line.done { color: var(--p-yellow); font-weight: 700; } .limit-line #btnPost { display: inline-flex; min-height: 0; padding: 12px 6px; margin: -12px 0; font-size: inherit; font-weight: 700; }
+.p-over .vs-send { min-height: 44px; } 
+@media (orientation: portrait) { .p-over .p-acts { position: sticky; bottom: calc(var(--p-sb) * -1); background: var(--p-blue); padding: 8px 0 var(--p-sb); margin-bottom: calc(var(--p-sb) * -1); z-index: 2; } } /* 글이 길어도 단추는 늘 화면 안에 */
+.dare-send .p-field { margin: 4px 0 10px; user-select: text; -webkit-user-select: text; } .dare-send .note { font-size: 15px; } .dare-send .said { min-height: 1.45em; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.vs-chip { position: absolute; z-index: 4; left: 50%; top: calc(var(--p-st) + 58px); transform: translateX(-50%); margin: 0; padding: 4px 11px 7px; border-radius: 9px; background: var(--p-ink); color: #fff; font: 800 19px/1 var(--p-label); white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; } .vs-chip[hidden] { display: none; } .vs-chip.done { background: var(--p-yellow); color: var(--p-ink); }
+[data-g=color] .vs-chip { top: calc(var(--slab, 90px) + 18px); } [data-g=duel] .vs-chip, [data-g=zombie] .vs-chip { left: var(--p-sl); top: calc(var(--p-st) + 42px); transform: none; } /* 조준하는 가운데를 가리지 않게 */
+@media (orientation: landscape) and (max-height: 560px) { .dare.wide:not(button) { margin: 0 0 2px; gap: 1px; } .dare > .p-num, .dare > .p-num.long { font-size: 50px; } .p-start.dared .p-acts > .dare { grid-column: 1 / -1; } .p-start.dared .p-acts > #btnDare { min-height: 54px; } .p-over .vs-send { min-height: 40px; } .vs-line { font-size: 13px; } }
+@media (orientation: landscape) and (max-height: 350px) { .p-over .p-acts { grid-template-columns: 1fr 1fr; } .p-over #btnSend, .p-over #btnHome { padding-inline: 2px; font-size: 17px; } .p-over .vs-send { min-height: 36px; } .p-start.dared .lead { display: none; } .dare > b { font-size: 21px; } .dare > .p-num, .dare > .p-num.long { font-size: 44px; } .dare > span { font-size: 15px; line-height: 1.3; } }

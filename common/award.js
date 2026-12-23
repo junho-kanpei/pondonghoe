@@ -1,6 +1,7 @@
 // 결과 종이: 이기거나 혼자 하면 상장, 지면 반성문. 화면에 그리고, 그림 파일로 만들어 보내기까지
 // data = { game, title, kind: 'award' | 'sorry', rank, points, text, stat, photo }
 //   rows: 모임 대회 단체 상장. [[등수, 이름, 점수], …] 첫 줄이 1등. note 는 보낼 때 붙는 한 줄
+//   link: 도전장 주소를 돌려주는 함수(challenge.js). 있으면 그 게임 주소 대신 보냄
 //   text 안에서 *별표* 로 싼 말은 반성문에서 노란 줄이 그어짐. photo 는 그림 칸에 넣을 canvas (없으면 종목 그림)
 import { BRAND } from './brand.js';
 import { sfx } from './sfx.js';
@@ -67,7 +68,7 @@ export class Paper {
   async file() { return this.made || (await this.making.catch(() => null)) || draw(this.data); }
   // 종이 그림 + 한 줄 + 그 게임 주소. 글을 같이 못 보내는 휴대폰이면 그림만 (주소는 그림 아래에도 적혀 있음)
   message(f) {
-    const d = this.data, url = appUrl(d.game), text = (d.note ? d.note : d.kind === 'sorry' ? `${GAME[d.game]}에서 지고 반성문 썼어. 나랑도 한 판 하자!` : `${GAME[d.game]}에서 상장 받았어. "${d.rank}", ${d.points}! 너도 해 봐.`) + (url ? `\n${url}` : '');
+    const d = this.data, dare = d.link?.() || '', url = dare || appUrl(d.game), text = (d.note ? d.note : d.kind === 'sorry' ? `${GAME[d.game]}에서 지고 반성문 썼어. 나랑도 한 판 하자!` : `${GAME[d.game]}에서 상장 받았어. "${d.rank}", ${d.points}! ${dare ? '같은 판에서 내 기록 깨 봐.' : '너도 해 봐.'}`) + (url ? `\n${url}` : '');
     const all = { files: [f], text }; try { return navigator.canShare(all) ? all : { files: [f] }; } catch { return { files: [f] }; }
   }
   async send() {

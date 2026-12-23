@@ -1,6 +1,7 @@
 // 오늘의 종목: 날짜로 정한 게임 하나 + 목표 하나(모두 같음, 전부 혼자 할 수 있음). 깨면 도장, 7개마다 상장 스티커 하나.
 // 하루 빠져도 도장은 안 지움. 무료 판 수나 이길 확률과는 상관없음(꾸미기만)
 import { clock } from './limit.js';
+import { BRAND } from './brand.js';
 
 // key 는 게임이 판 끝에 알려 주는 숫자 이름
 export const GOALS = {
@@ -31,13 +32,19 @@ export function state() { const s = read(), goal = goalOf(); return { goal, stam
 export function sticker() { const s = read(); return earned(s.stamps).some(x => x[0] === s.wear) ? s.wear : ''; }
 export function wear(id) { const s = read(); if (id && !earned(s.stamps).some(x => x[0] === id)) return; s.wear = id; write(s); }
 
+// 씨앗(0~2^32) 하나로 늘 같은 순서가 나오는 무작위 함수. at(n): n번째 파도의 처음으로.
+// 게임은 파도마다 at 으로 다시 맞춰서, 앞에서 어떻게 했든 n번째 파도에는 모두에게 같은 것이 나옴
+export function seeded(seed, n = 0) {
+  let a = (seed ^ Math.imul(n, 0x9e3779b1)) >>> 0;
+  const f = () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  f.seed = seed; f.at = k => seeded(seed, k); return f;
+}
 // 판을 시작할 때 부름. 오늘의 종목을 아직 못 깼으면 모두에게 같은 순서로 나오는 무작위 함수를 돌려줌
 let started = null; // 밤 12시를 넘겨 끝나도 시작한 날의 목표로 봄
 export function begin(game) {
   const g = goalOf(); started = g.game === game && read().last !== g.day ? g : null;
   if (!started) return Math.random;
-  let a = g.day * 2654435761 >>> 0;
-  return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  return seeded(g.day * 2654435761 >>> 0);
 }
 // 판이 끝났을 때. 오늘의 종목이 아니면 null, 아니면 { done, have, goal, stamps, got(새 스티커 [id, 이름]) }
 export function report(game, stats) {
@@ -53,4 +60,9 @@ export function resultText(r) {
   if (!r.done) return `오늘의 종목: ${r.goal.text} (${r.have.toLocaleString('ko-KR')}/${r.goal.need.toLocaleString('ko-KR')})`;
   if (r.got) return `오늘의 종목 성공! 새 스티커 "${r.got[1]}" 받음`;
   const more = EVERY - r.stamps % EVERY; return `오늘의 종목 성공! 도장 ${r.stamps}개째` + (r.stamps < STICKERS.length * EVERY ? `, ${more}개 더 모으면 스티커` : '');
+}
+// 친구에게 보낼 글 한 덩이(주소 앞까지). 그림이 안 가는 곳에서도 됨
+export function postText(r, name) {
+  const { have, goal, done, stamps } = r, d = new Date(goal.day * 864e5), n = goal.need <= 8 ? goal.need : 5, on = done ? n : Math.min(n - 1, Math.floor(have / goal.need * n)), f = v => v.toLocaleString('ko-KR');
+  return `${BRAND.name} 오늘의 종목 ${d.getUTCMonth() + 1}/${d.getUTCDate()}\n${name}: ${goal.text}\n${'🟩'.repeat(on)}${'⬜'.repeat(n - on)} ${done ? `성공! ${f(have)}${goal.unit}, 도장 ${stamps}개째` : `${f(have)}/${f(goal.need)}`}`;
 }

@@ -1,12 +1,12 @@
 // 인터넷이 있으면 늘 새 파일, 없으면 저장해 둔 파일. 게임은 한 번 열면 저장됨.
 // 반성문 글꼴(Hippie, 0.7MB)은 처음 졌을 때 받아서 저장됨. icons·fonts 파일이나 SHELL 목록을 바꾸면 VERSION 을, common/vendor(큰 파일) 를 바꾸면 LIBS 숫자를 올림 (저장본을 먼저 쓰므로)
-const VERSION = 6;
+const VERSION = 7;
 const FILES = `camgame-files-${VERSION}`, LIBS = 'camgame-libs-1';
 const SHELL = [
   'index.html', 'privacy.html', 'about.html', 'manifest.webmanifest', 'games/list.js',
   'common/base.css', 'common/theme.css', 'common/brand.js', 'common/screens.js', 'common/award.js', 'common/sfx.js',
   'common/limit.css', 'common/limit.js', 'common/limit-view.js', 'common/limit-game.js', 'common/install.js', 'common/inapp.js', 'common/vision.js',
-  'common/fx.js', 'common/view.js', 'common/orient.js', 'common/series.js', 'common/invite.js', 'common/daily.js', 'common/daily-view.js', 'common/records.js', 'common/penalty.js', 'common/party.js', 'common/party-view.js', 'common/party.css', 'common/wheel.js', 'common/color.js',
+  'common/fx.js', 'common/view.js', 'common/orient.js', 'common/series.js', 'common/invite.js', 'common/challenge.js', 'common/daily.js', 'common/daily-view.js', 'common/records.js', 'common/penalty.js', 'common/party.js', 'common/party-view.js', 'common/party.css', 'common/wheel.js', 'common/color.js',
   'games/party/index.html', 'games/party/style.css', 'games/party/party.js', 'games/duel/logic.js', 'common/camera.js', 'common/net.js',
   'common/fonts/HadaCondensed-ExtraBold.woff2', 'common/fonts/Taebaek.woff2', 'common/fonts/Yareu-Bold.woff2',
   'common/art/duel.svg', 'common/art/zombie.svg', 'common/art/color.svg', 'common/art/snow.svg', 'common/art/slice.svg', 'common/art/lose.svg', 'common/art/party.svg',

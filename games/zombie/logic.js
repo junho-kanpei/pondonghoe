@@ -63,7 +63,8 @@ export function waveList(w, players, rand) {
   return out;
 }
 function startWave(g) {
-  g.wave++; g.phase = 'fight'; g.queue = waveList(g.wave, g.players, g.rand); g.nextSpawn = g.t + 0.6;
+  g.wave++; if (g.rand.at) g.rand = g.rand.at(g.wave); // 앞 파도를 어떻게 했든 모두 같은 파도
+  g.phase = 'fight'; g.queue = waveList(g.wave, g.players, g.rand); g.nextSpawn = g.t + 0.6;
   for (const p of g.p) {
     p.hurt = false; p.choices = null;
     if (p.out || p.down) { p.out = false; p.down = 0; p.hp = Math.round(p.max * 0.6); }

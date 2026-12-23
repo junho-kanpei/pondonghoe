@@ -10,6 +10,7 @@ import * as A from './art.js';
 import { Meter } from '../../common/limit-game.js';
 import { Turn } from '../../common/party-view.js';
 import { Today } from '../../common/daily-view.js';
+import { Challenge } from '../../common/challenge.js';
 import * as L from './logic.js';
 
 const R = L.RULES, $ = id => document.getElementById(id), body = document.body;
@@ -70,7 +71,7 @@ async function begin(two, cam) {
   keepAwake(); fit(); A.clearSprites(); A.warmSprites(pxOf(0.15)); ready();
 }
 function ready() {
-  clean(); g = L.newGame({ W: w / S, H: h / S, two: mode.two, rnd: mode.two ? Math.random : today.begin() });
+  clean(); g = L.newGame({ W: w / S, H: h / S, two: mode.two, rnd: mode.two ? Math.random : vs.begin(mode.cam ? 'c' : 't') });
   armed = !mode.cam || !loading; armAt = performance.now(); show(null); hud();
 }
 function clean() {
@@ -82,9 +83,9 @@ function clean() {
   $('pause').hidden = $('bossBar').hidden = true; $('notice').textContent = $('hint').textContent = ''; $('timer').className = ''; $('btnQuit').textContent = '나가기'; $('btnQuit').classList.remove('sure');
 }
 function go() { if (!meter.start()) return; L.startPlay(g); play('go'); notice('시작!', 'hot', 700); }
-function again() { unlock(); if (!meter.again()) return; clean(); g = L.newGame({ W: w / S, H: h / S, two: mode.two, rnd: mode.two ? Math.random : today.begin() }); armed = true; show(null); hud(); go(); }
+function again() { unlock(); if (!meter.again()) return; clean(); g = L.newGame({ W: w / S, H: h / S, two: mode.two, rnd: mode.two ? Math.random : vs.begin(mode.cam ? 'c' : 't') }); armed = true; show(null); hud(); go(); }
 const todayStats = q => ({ cuts: q.cuts, combo: q.best, multi: q.multi });
-function home() { if (g?.phase === 'play' && !g.two) today.end(todayStats(g.sides[0])); session++; g = null; meter.leave(); mode.cam = false; stopCamera(); show('start'); }
+function home() { if (g?.phase === 'play' && !g.two) vs.quit(todayStats(g.sides[0])); session++; g = null; meter.leave(); mode.cam = false; stopCamera(); show('start'); }
 const stopCamera = () => { video.srcObject?.getTracks().forEach(t => t.stop()); video.srcObject = null; };
 
 // ───────── 손맛 ─────────
@@ -310,7 +311,7 @@ async function over() {
   }
   for (const q of s) q.stun = 0; // 마지막에 폭탄 맞은 사람도 "한 판 더" 상자를 벨 수 있게
   notice('끝!', 'hot', 1000); play(fresh || g.two ? 'win' : 'land'); await new Promise(ok => setTimeout(ok, 1100)); if (id !== session || g !== game) return;
-  $('overNext').textContent = next; if (g.two) today.skip(); else today.end(todayStats(s[0])); g.items = []; show('over'); paper.show({ game: 'slice', title: '손칼 베기', kind: 'award', rank, points, text, stat: stat.join(', ') });
+  $('overNext').textContent = next; if (g.two) vs.skip(); else vs.end(todayStats(s[0]), s[0].score); g.items = []; show('over'); paper.show({ link: g.two ? null : vs.link, game: 'slice', title: '손칼 베기', kind: 'award', rank, points, text, stat: stat.join(', ') });
   // 종이가 안 가리는 자리에 "한 판 더" 상자 (둘이 할 때도 하나, 누구든 베면 됨)
   const sheet = $('over').querySelector('.sheet'), side = sheet.offsetLeft > 40, fw = side ? sheet.offsetLeft : w, fh = side ? h : sheet.offsetTop; // 올라오는 움직임과 상관없는 자리
   L.signs(g, 'again', fh * 0.52 / h); g.items.length = 1; const o = g.items[0]; o.x = fw / 2 / S; o.any = true; o.r = Math.min(o.r, Math.min(fw, fh) * 0.4 / S);
@@ -332,6 +333,7 @@ for (const ev of ['pointerup', 'touchend']) document.addEventListener(ev, unlock
 
 const today = new Today('slice'), meter = new Meter('slice', { home }), paper = new Paper({ lie: true });
 const pickBlade = () => { store.blade = Math.min(+store.get('sliceBlade') || 0, A.BLADES.length - 1); };
+const vs = new Challenge('slice', today, { play: how => { pickBlade(); begin(false, how === 'c'); }, score: () => (g?.phase === 'play' ? g.sides[0].score : 0) });
 const party = new Turn('slice', { start: () => { pickBlade(); begin(false, true); }, home, rules: R });
 $('btnSolo').onclick = () => { pickBlade(); begin(false, true); }; $('btnTwo').onclick = () => { pickBlade(); begin(true, true); }; $('btnTouch').onclick = () => { pickBlade(); begin(false, false); };
 $('btnRetry').onclick = () => begin(mode.two, true); $('btnFinger').onclick = () => begin(mode.two, false); $('btnCancel').onclick = $('btnHome').onclick = home; $('btnAgain').onclick = again;

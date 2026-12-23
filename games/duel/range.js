@@ -8,6 +8,7 @@ export class Range {
   constructor({ sensor = true, yaw = 0, pitch = 0, half = 0.5, rand = Math.random } = {}) { Object.assign(this, { sensor, yaw, pitch, half, rand, t: 0, next: 0, seq: 0, list: [] }); }
   get level() { return Math.min(1, this.t / 40); }
   spawn() {
+    if (this.rand.at) this.rand = this.rand.at(this.seq + 1); // 몇 번째 과녁인지로 자리가 정해짐
     const k = this.level, r = mix(...RANGE.size, k), o = { id: ++this.seq, at: this.t, up: 0, d: 2.8 + this.rand() * 0.9, r };
     if (!this.sensor) Object.assign(o, { side: this.seq % 2 ? 1 : -1, life: mix(RANGE.pass, RANGE.passFast, k), pitch: this.pitch });
     else if (this.seq === 1) Object.assign(o, { mid: this.yaw, pitch: clamp(this.pitch, -0.35, 0.35), life: 12, sway: 0 }); // 첫 과녁은 보고 있는 바로 앞에, 오래

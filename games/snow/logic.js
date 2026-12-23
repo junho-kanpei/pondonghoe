@@ -196,7 +196,7 @@ export function stepRun(g, dt) {
   if (g.news) { g.news = false; ev.push({ type: 'learn', next: g.teach[0] || null }); }
   if (g.phase !== 'fight') {
     if (g.t >= g.until) {
-      g.wave++; g.phase = 'fight'; g.queue = waveList(g.wave); g.nextSpawn = g.t; g.men = g.men.filter(o => g.t - o.at < 1);
+      g.wave++; if (g.rand.at) g.rand = g.rand.at(g.wave); g.phase = 'fight'; g.queue = waveList(g.wave); g.nextSpawn = g.t; g.men = g.men.filter(o => g.t - o.at < 1);
       ev.push({ type: 'wave', n: g.wave });
     }
   } else {

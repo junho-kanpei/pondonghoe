@@ -14,6 +14,12 @@ export function appUrl(game = '', room = '', here) { const b = base(here); retur
 export const shortUrl = here => base(here)?.replace(/^https?:\/\//, '').replace(/\/$/, '') || '';
 export const roomIn = search => { const v = new URLSearchParams(search).get('room') || ''; return /^\d{4}$/.test(v) ? v : ''; };
 
+// 글과 주소를 휴대폰 공유 창으로. 안 되면 복사. 'sent' | 'copied' | 'cancel' | 'fail'
+export async function shareText(text, url) {
+  if (navigator.share) try { await navigator.share({ text, ...(url && { url }) }); return 'sent'; } catch (e) { if (e?.name === 'AbortError') return 'cancel'; }
+  try { await navigator.clipboard.writeText(url ? `${text}\n${url}` : text); return 'copied'; } catch { return 'fail'; }
+}
+
 export class Invite {
   // join: "들어가기"를 눌렀을 때와 같은 일을 하는 단추가 이미 있으므로 여기서는 번호만 채움
   constructor(game, title) {
@@ -31,10 +37,8 @@ export class Invite {
     if (this.busy || !this.code) return;
     const url = appUrl(this.game, this.code), text = `${this.title} 한 판 하자! ${url ? '주소를 열고 "들어가기"만 누르면 돼.' : `${BRAND.name} 앱에서 번호를 넣고 들어와.`} 방 번호 ${this.code}`;
     this.busy = true;
-    try {
-      if (navigator.share) try { await navigator.share({ text, ...(url && { url }) }); return this.tell('보냈으면 이 화면을 켜 두고 기다려요.'); } catch (e) { if (e?.name === 'AbortError') return; }
-      try { await navigator.clipboard.writeText(url ? `${text}\n${url}` : text); this.tell('초대 글을 복사했어요. 대화방에 붙여 넣어요.'); } catch { this.tell('보내기가 안 돼요. 번호를 불러 주세요.'); }
-    } finally { this.busy = false; }
+    const how = await shareText(text, url); this.busy = false;
+    if (how !== 'cancel') this.tell({ sent: '보냈으면 이 화면을 켜 두고 기다려요.', copied: '초대 글을 복사했어요. 대화방에 붙여 넣어요.', fail: '보내기가 안 돼요. 번호를 불러 주세요.' }[how]);
   }
   // 초대받아 연 화면: 번호를 채우고 "들어가기"만 크게 남김. 카메라 허락 때문에 저절로 시작하지는 않음
   called(room) {

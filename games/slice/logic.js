@@ -51,7 +51,7 @@ function toss(g, side, k, at, apex, drift = 0) {
 const plan = (g, delay, side, ...a) => g.queue.push({ at: g.t + delay, side, a });
 
 function wave(g) {
-  g.wave++;
+  g.wave++; if (g.rnd.at) g.rnd = g.rnd.at(g.wave); // 앞에서 뭘 벴든 모두에게 같은 묶음
   const e = g.t, list = [], apex = () => rand(g, 0.16, 0.42), any = () => g.rnd() < 0.55 ? 'box' : goods(g);
   const kind = e < 4 ? 'one' : pick(g, e < 14 ? ['one', 'pair', 'fan', 'pair'] : ['pair', 'fan', 'fan', 'stream', 'cross', 'tower']);
   if (kind === 'one') list.push([0, 'box', rand(g, 0.3, 0.7), 0.3, 0]);

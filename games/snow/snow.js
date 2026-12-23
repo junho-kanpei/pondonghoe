@@ -15,6 +15,7 @@ import { Meter } from '../../common/limit-game.js';
 import { Turn } from '../../common/party-view.js';
 import { Invite } from '../../common/invite.js';
 import { Today } from '../../common/daily-view.js';
+import { Challenge } from '../../common/challenge.js';
 import { clean, closeEditor, listOf, mine as myPenalty, penaltyButton, safeList } from '../../common/penalty.js';
 import * as L from './logic.js';
 
@@ -113,7 +114,7 @@ async function begin(kind) {
     if (!alive()) return;
     keepAwake(); fit();
     waiting(net || kind === 'solo' || kind === 'person' ? '곧 시작해요' : '연결하고 있어요');
-    [sensor] = await Promise.all([allowed ? heading.ready() : false, kind === 'solo' ? null : loadTracker(), connect()]);
+    [sensor] = await Promise.all([allowed && !vs.still ? heading.ready() : false, kind === 'solo' ? null : loadTracker(), connect()]);
     if (!alive()) return;
     $('waitLoad').textContent = ''; selfReady = true;
     if (kind === 'solo') startRun();
@@ -128,7 +129,7 @@ async function begin(kind) {
   }
 }
 const todayStats = () => ({ knocked: run.knocked, hits: my.hits, wave: run.wave });
-function home() { if (playing && mode === 'solo' && run) today.end(todayStats()); session++; playing = false; mode = null; meter.leave(); lastHits = null; net?.close(); room?.close(); net = room = match = run = view = null; show('start'); }
+function home() { if (playing && mode === 'solo' && run) vs.quit(todayStats()); session++; playing = false; mode = null; meter.leave(); lastHits = null; net?.close(); room?.close(); net = room = match = run = view = null; show('start'); }
 
 function onData(m) {
   const now = Date.now();
@@ -168,7 +169,7 @@ function startMatch() {
 function startRun() {
   if (!meter.start()) return;
   reset(); if (sensor) see.set(heading.update(1));
-  run = L.newRun(sensor ? 1.3 : Math.max(0.1, see.halfX * 0.7), today.begin(), store.get('snowTaught') ? [] : sensor ? L.TEACH.all : L.TEACH.still);
+  run = L.newRun(sensor ? 1.3 : Math.max(0.1, see.halfX * 0.7), vs.begin(sensor ? 'a' : 'f'), store.get('snowTaught') ? [] : sensor ? L.TEACH.all : L.TEACH.still);
   $('shield').hidden = run.teach.length > 0; // 처음엔 눈벽을 배울 때 단추가 나타남
 }
 // 방장: 결과를 내 화면과 상대에게 같이 반영
@@ -477,7 +478,7 @@ async function gameOver() {
   if (won && !solo) play('win'); else play('lose');
   await new Promise(ok => setTimeout(ok, 1000));
   if (id !== session || playing || my !== mine) return;
-  $('overNext').textContent = next; if (solo) today.end(todayStats()); else today.skip(); $('btnPen2').hidden = solo || person; $('btnSave').hidden = true; $('btnPhoto').hidden = solo || !won; $('btnPhoto').disabled = $('btnAgain').disabled = false; $('btnPhoto').textContent = '기념사진 찍어 상장에 붙이기'; $('over').classList.remove('shoot');
+  $('overNext').textContent = next; if (solo) { vs.end(todayStats(), run.score); d.link = vs.link; } else vs.skip(); $('btnPen2').hidden = solo || person; $('btnSave').hidden = true; $('btnPhoto').hidden = solo || !won; $('btnPhoto').disabled = $('btnAgain').disabled = false; $('btnPhoto').textContent = '기념사진 찍어 상장에 붙이기'; $('over').classList.remove('shoot');
   $('btnAgain').textContent = d.kind === 'sorry' ? '복수하기' : '한 판 더';
   show('over'); $('over').scrollTop = 0; paper.show(d);
   $('over').style.pointerEvents = 'none'; setTimeout(() => { $('over').style.pointerEvents = ''; }, 700); // 던지던 손가락이 단추를 누르지 않게
@@ -546,6 +547,7 @@ const start = kind => { lastKind = kind; begin(kind); };
 const invite = new Invite('snow', '눈싸움'), today = new Today('snow');
 for (const id of ['btnPen', 'btnPen2']) penaltyButton($(id), pen => { if (mode === 'guest') net?.send({ t: 'pen', pen }); });
 const paper = new Paper(), meter = new Meter('snow', { home, code: $('code'), host: () => start('host') });
+const vs = new Challenge('snow', today, { play: () => start('solo'), score: () => run?.score });
 const party = new Turn('snow', { start: () => start('person'), home, rules: R });
 $('btnHost').onclick = () => start('host'); $('btnJoin').onclick = () => start('guest'); $('btnSolo').onclick = () => start('solo'); $('btnPerson').onclick = () => start('person');
 $('btnRetry').onclick = () => begin(lastKind); $('btnCancel').onclick = $('btnHome').onclick = home;

@@ -3,7 +3,28 @@ export class CameraError extends Error {
   constructor(m) { super(m); globalThis.dispatchEvent?.(new Event('camera-fail')); } // 앱 안 브라우저면 밖으로 여는 안내가 다시 뜸(inapp.js)
 }
 
-export async function startCamera(video, facing = 'environment') {
+// 카메라가 오류 없이 멈춰 있을 때(카카오톡 안에서 처음 허락한 직후 등): 8초가 지나면 기다림 화면에 "새로 고침"이 나옴.
+// 아직 판을 세기 전이라 새로 고쳐도 무료 판은 그대로. 주소도 그대로라 초대 번호·도전장이 남음
+export const SLOW = { ms: 8000 };
+const stuck = new Set();
+function slowHelp() {
+  const row = document.querySelector('#wait .row'); if (!row) return;
+  let b = document.getElementById('btnReload'), p = document.getElementById('camSlow');
+  if (!stuck.size) { b?.remove(); p?.remove(); return; }
+  if (b) return;
+  let again = false; try { again = sessionStorage.camSlow === '1'; } catch { /* 저장 막힘 */ }
+  p = document.createElement('p'); p.id = 'camSlow'; p.setAttribute('role', 'status');
+  p.textContent = again ? '그래도 안 켜지면 Safari 나 Chrome 에서 열어 주세요.' : '카메라가 늦네요. 허락 창이 떠 있으면 "허용"을, 없으면 "새로 고침"을 눌러요.';
+  b = document.createElement('button'); b.id = 'btnReload'; b.type = 'button'; b.className = 'p-btn'; b.textContent = '새로 고침';
+  b.onclick = () => { try { sessionStorage.camSlow = '1'; } catch { /* 저장 막힘 */ } location.reload(); };
+  row.before(p); row.prepend(b); if (again) dispatchEvent(new Event('camera-fail')); // 앱 안 브라우저면 밖으로 여는 안내
+}
+export async function startCamera(video, facing) {
+  const job = {}, t = setTimeout(() => { stuck.add(job); slowHelp(); }, SLOW.ms);
+  try { const s = await turnOn(video, facing); stuck.clear(); return s; } finally { clearTimeout(t); stuck.delete(job); slowHelp(); }
+}
+
+async function turnOn(video, facing = 'environment') {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     throw new CameraError('여기서는 카메라를 쓸 수 없어요. 카톡·인스타 안에서 열었다면 Safari 나 Chrome 에서 다시 열어 주세요.');
   }
@@ -24,7 +45,11 @@ export async function startCamera(video, facing = 'environment') {
   video.playsInline = true;
   video.srcObject = stream;
   await video.play();
-  if (!video.videoWidth) await new Promise(r => video.addEventListener('loadedmetadata', r, { once: true }));
+  // 첫 장면이 실제로 올 때까지 기다림 (켜졌다고 하고 화면이 안 오는 휴대폰이 있음)
+  while (video.srcObject === stream && !(video.videoWidth && video.readyState >= 2)) {
+    if (cameraDead(video)) throw new CameraError('카메라가 꺼졌어요. "다시 시도"를 눌러 주세요.');
+    await new Promise(r => setTimeout(r, 50));
+  }
   return stream;
 }
 

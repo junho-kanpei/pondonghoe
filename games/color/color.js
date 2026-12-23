@@ -8,6 +8,7 @@ import { Meter } from '../../common/limit-game.js';
 import { Turn } from '../../common/party-view.js';
 import { Invite } from '../../common/invite.js';
 import { Today } from '../../common/daily-view.js';
+import { Challenge } from '../../common/challenge.js';
 import { soundButton } from '../../common/screens.js';
 import { Paper, ro, save as saveFile, shareable } from '../../common/award.js';
 import { Series } from '../../common/series.js';
@@ -114,7 +115,7 @@ function home() { session++; S = null; mode = null; meter.leave(); dropNet(); to
 // ───────── 한 판 ─────────
 function startGame() {
   if (!meter.start({ guest: mode === 'guest' })) return false;
-  S = { phase: 'count', left: 2.4, limit: 1, count: 0, n: 0, step: 0, score: 0, shown: 0, combo: 0, bestCombo: 0, lives: R.lives, passes: R.passes, recent: [], last: '', told: new Set(), views: {}, photos: [], found: 0, tries: 0, rainbow: null, lock: 0, duel: [0, 0], startedAt: 0, quit: 0, fresh: [], behind: 0, wrong: 0, times: [], accs2: [], rnd: solo() ? today.begin() : Math.random };
+  S = { phase: 'count', left: 2.4, limit: 1, count: 0, n: 0, step: 0, score: 0, shown: 0, combo: 0, bestCombo: 0, lives: R.lives, passes: R.passes, recent: [], last: '', told: new Set(), views: {}, photos: [], found: 0, tries: 0, rainbow: null, lock: 0, duel: [0, 0], startedAt: 0, quit: 0, fresh: [], behind: 0, wrong: 0, times: [], accs2: [], rnd: solo() ? vs.begin('a') : Math.random };
   series.next(); if (!solo()) $('hint').textContent = series.before(me);
   $('slab').innerHTML = ''; $('floats').textContent = ''; $('notice').textContent = ''; if (solo()) $('hint').textContent = '';
   $('snap').hidden = $('drops').hidden = true;
@@ -326,7 +327,7 @@ function over() {
     $('overNext').textContent = `${won ? '친구는 반성문을 쓰는 중' : '이대로 끝낼 건가요?'}\n${series.after(me)}`;
     won ? sfx.win() : sfx.lose();
   }
-  if (solo()) today.end({ found: S.found, combo: S.bestCombo, score: S.score }); else today.skip();
+  if (solo()) { vs.end({ found: S.found, combo: S.bestCombo, score: S.score }, S.score); d.link = vs.link; } else vs.skip();
   $('btnAgain').textContent = solo() ? '한 판 더' : series.button(d.kind === 'sorry');
   $('album').hidden = !S.photos.length;
   $('btnAgain').disabled = false; $('saveText').textContent = '';
@@ -508,6 +509,7 @@ let lastKind = 'solo';
 const start = kind => { lastKind = kind; begin(kind); };
 const invite = new Invite('color', '색깔 사냥'), today = new Today('color');
 const paper = new Paper(), meter = new Meter('color', { home, code: $('code'), host: () => start('host') });
+const vs = new Challenge('color', today, { play: () => start('solo'), score: () => S?.score });
 const party = new Turn('color', { start: () => start('solo'), home });
 $('btnSolo').onclick = () => start('solo');
 $('btnHost').onclick = () => start('host');

@@ -1,5 +1,6 @@
 // 오늘의 종목 화면: 메뉴의 표, 도장판, 게임 첫 화면의 꼬리표, 결과 화면의 한 줄 (모양은 theme.css 의 .p-today)
-import { EVERY, STICKERS, begin, report, resultText, state, wear } from './daily.js';
+import { EVERY, STICKERS, begin, postText, report, resultText, state, wear } from './daily.js';
+import { appUrl, shareText } from './invite.js';
 import { dialog } from './limit-view.js';
 import { sfx } from './sfx.js';
 import { partyOn } from './party.js';
@@ -43,5 +44,10 @@ export class Today {
   draw() { const s = state(); this.tag.hidden = s.goal.game !== this.game; this.tag.classList.toggle('done', s.done); this.tag.textContent = s.done ? '오늘 도장 받았어요' : `오늘의 종목: ${s.goal.text}`; }
   begin() { this.line.textContent = ''; return partyOn() ? Math.random : begin(this.game); } // 모임 대회에서 친구가 한 판은 내 도장으로 안 침
   skip() { this.line.textContent = ''; }
-  end(stats) { const r = report(this.game, stats); this.line.textContent = resultText(r); this.line.classList.toggle('done', !!r?.done); this.draw(); return r; }
+  end(stats) { const r = report(this.game, stats); this.line.textContent = resultText(r); this.line.classList.toggle('done', !!r?.done); this.draw(); if (r?.have) this.offer(r); return r; }
+  // 결과를 🟩 글과 메뉴 주소로 보내기. 보상은 없음. 주소는 메뉴 것(내일 열어도 그날의 종목이 맨 위에 보임)
+  offer(r) {
+    const b = document.createElement('button'), title = document.querySelector('#start h1').textContent; b.type = 'button'; b.id = 'btnPost'; b.className = 'p-text'; b.textContent = '결과 보내기'; this.line.append(' ', b);
+    b.onclick = async () => { if (b.disabled) return; b.disabled = true; const how = await shareText(postText(r, title), appUrl()); b.disabled = false; b.textContent = { sent: '보냈어요', copied: '복사했어요. 붙여 넣어요', fail: '보내기가 안 돼요' }[how] || '결과 보내기'; };
+  }
 }

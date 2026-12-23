@@ -10,6 +10,7 @@ import { Meter } from '../../common/limit-game.js';
 import { Turn } from '../../common/party-view.js';
 import { Invite } from '../../common/invite.js';
 import { Today } from '../../common/daily-view.js';
+import { Challenge } from '../../common/challenge.js';
 import { clean, closeEditor, listOf, mine as myPenalty, penaltyButton, safeList } from '../../common/penalty.js';
 import { soundButton } from '../../common/screens.js';
 import { Paper, ro } from '../../common/award.js';
@@ -137,7 +138,7 @@ async function begin(kind) {
     keepAwake();
     waiting(kind === 'solo' ? '곧 시작해요' : '연결하고 있어요');
     // 혼자는 사람 대신 과녁을 쏘므로 사람 인식을 기다리지 않고 바로 시작
-    if (kind === 'solo') [sensor] = await Promise.all([allowed ? heading.ready() : false, loadGun()]);
+    if (kind === 'solo') [sensor] = await Promise.all([allowed && !vs.still ? heading.ready() : false, loadGun()]);
     else await Promise.all([connect(), loadTracker(), loadGun()]);
     if (!alive()) return;
     await landscape();
@@ -292,7 +293,7 @@ function onEvent(e) {
 }
 
 function go() {
-  my.startsAt = 0; if (mode === 'solo') { if (sensor) heading.zero(); aimCamera(1); range = new Range({ sensor, yaw: see.yaw, pitch: see.pitch, half: see.halfX, rand: today.begin() }); }
+  my.startsAt = 0; if (mode === 'solo') { if (sensor) heading.zero(); aimCamera(1); range = new Range({ sensor, yaw: see.yaw, pitch: see.pitch, half: see.halfX, rand: vs.begin(sensor ? 'a' : 'f') }); }
   $('seen').textContent = ''; notice('시작!', 'count', 700); sfx.go();
 }
 // 설명을 안 읽은 사람을 위해 카운트다운 동안 보여 주는 한 줄
@@ -449,7 +450,7 @@ async function gameOver() {
   // 마지막 한 방이 보이도록 잠깐 뒤에 결과 창
   await new Promise(ok => setTimeout(ok, 900));
   if (id !== session || playing || my !== mine) return;
-  $('overNext').textContent = next; if (solo) today.end({ hits: my.hits, bulls: my.heads }); else today.skip(); $('over').classList.toggle('spin', !solo); show('over'); $('over').scrollTop = 0;
+  $('overNext').textContent = next; if (solo) { vs.end({ hits: my.hits, bulls: my.heads }, view.score[0]); d.link = vs.link; } else vs.skip(); $('over').classList.toggle('spin', !solo); show('over'); $('over').scrollTop = 0;
   // 쏘느라 연타하던 손가락이 '처음으로'를 눌러 연결이 끊기지 않게 잠깐 잠금
   $('over').style.pointerEvents = 'none';
   setTimeout(() => { $('over').style.pointerEvents = ''; }, 800);
@@ -565,6 +566,7 @@ const start = kind => { lastKind = kind; begin(kind); };
 const invite = new Invite('duel', '카메라 결투'), today = new Today('duel');
 for (const id of ['btnPen', 'btnPen2']) penaltyButton($(id), pen => { if (mode === 'guest') net?.send({ t: 'pen', pen }); });
 const paper = new Paper(), meter = new Meter('duel', { home, code: $('code'), host: () => start('host'), practice: () => start('solo') });
+const vs = new Challenge('duel', today, { play: () => start('solo'), score: () => view?.score[0] });
 const party = new Turn('duel', { start: () => start('solo'), home, rules: R });
 $('btnHost').onclick = () => start('host');
 $('btnJoin').onclick = () => start('guest');

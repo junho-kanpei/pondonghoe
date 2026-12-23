@@ -9,6 +9,7 @@ import { Meter } from '../../common/limit-game.js';
 import { Turn } from '../../common/party-view.js';
 import { Invite } from '../../common/invite.js';
 import { Today } from '../../common/daily-view.js';
+import { Challenge } from '../../common/challenge.js';
 import { soundButton } from '../../common/screens.js';
 import { Paper } from '../../common/award.js';
 import * as L from './logic.js';
@@ -125,7 +126,7 @@ async function begin(kind) {
     if (!alive()) return;
     keepAwake();
     waiting(kind === 'solo' ? '곧 시작해요' : '연결하고 있어요');
-    [sensor] = await Promise.all([allowed ? heading.ready() : false, loadWorld(), connect()]);
+    [sensor] = await Promise.all([allowed && !vs.still ? heading.ready() : false, loadWorld(), connect()]);
     if (!alive()) return;
     world.fit(video);
     selfReady = true;
@@ -181,7 +182,7 @@ function resetLocal() {
 }
 function startGame() {
   if (!meter.start()) return;
-  game = L.newGame({ players: mode === 'solo' ? 1 : 2, arc: Math.min(myArc(), palArc), rand: mode === 'solo' ? today.begin() : Math.random });
+  game = L.newGame({ players: mode === 'solo' ? 1 : 2, arc: Math.min(myArc(), palArc), rand: mode === 'solo' ? vs.begin(!sensor ? 'f' : seated ? 's' : 'a') : Math.random });
   resetLocal();
   const s = L.snapshot(game);
   net?.send({ t: 'start', state: s });
@@ -448,10 +449,10 @@ async function gameOver() {
   if (id !== session || playing || my !== mine) return;
   const rate = my.shots ? Math.round(my.hits / my.shots * 100) : 0;
   $('overNext').textContent = (fresh ? '새 최고 기록! ' : '') + (next ? `${next[1]}까지 ${num(next[0] - score)}점` : '가장 높은 이름이에요!');
-  if (mode === 'solo') today.end({ heads: p.heads, kills: p.kills, wave: view.wave }); else today.skip();
+  if (mode === 'solo') vs.end({ heads: p.heads, kills: p.kills, wave: view.wave }, score); else vs.skip();
   $('btnAgain').disabled = false; $('btnAgain').textContent = '한 판 더';
   show('over'); $('over').scrollTop = 0;
-  paper.show({ game: 'zombie', title: '좀비 막기', kind: 'award', rank: L.RANKS[k][1], points: `${num(score)}점`,
+  paper.show({ link: mode === 'solo' ? vs.link : null, game: 'zombie', title: '좀비 막기', kind: 'award', rank: L.RANKS[k][1], points: `${num(score)}점`,
     text: !p.kills ? `위 사람은 ${name}에게 당하는 순간까지 좀비를 한 마리도 해치지 않은 평화주의자이기에 이 상장을 드립니다.` : `위 사람은 ${view.wave}번째 파도까지 좀비 ${p.kills}마리를 막아 이웃의 단잠을 지키다 ${name}에게 당했기에 이 상장을 드립니다.`,
     stat: (pal ? `친구가 잡은 좀비 ${pal.kills}마리, ` : '') + `머리 ${p.heads}번, 명중 ${rate}%, 최고 ${p.best}연속` + (fresh || !old.score ? '' : `, 최고 기록 ${num(old.score)}점`) });
   // 쏘느라 연타하던 손가락이 단추를 누르지 않게 잠깐 잠금
@@ -564,6 +565,7 @@ let lastKind = 'solo';
 const start = kind => { lastKind = kind; begin(kind); };
 const invite = new Invite('zombie', '좀비 막기'), today = new Today('zombie');
 const paper = new Paper(), meter = new Meter('zombie', { home, code: $('code'), host: () => start('host') });
+const vs = new Challenge('zombie', today, { play: how => { if (how !== 'f') seated = how === 's'; start('solo'); }, score: () => (view ? total() : 0) });
 const party = new Turn('zombie', { start: () => start('solo'), home });
 $('btnHost').onclick = () => start('host');
 $('btnJoin').onclick = () => start('guest');

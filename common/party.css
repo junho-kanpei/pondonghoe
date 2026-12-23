@@ -1,0 +1,22 @@
+/* 모임 대회: 넘겨 주세요·점수 화면(게임 위)과 대회 화면이 같이 씀. 색·글꼴은 theme.css */
+.partying #start { visibility: hidden; }
+.party { position: fixed; inset: 0; z-index: 12; min-height: 0; overflow: auto; touch-action: manipulation; padding: calc(var(--p-st) + 6px) var(--p-sr) var(--p-sb) var(--p-sl); display: grid; gap: 12px; }
+.party h2 { font: 400 clamp(34px, 10.5vw, 46px)/1.08 var(--p-title); letter-spacing: -.02em; text-wrap: balance; } .party h2:focus { outline: 0 !important; } .party h2 b { font-weight: 400; }
+.party .where { display: flex; align-items: center; gap: 10px; font: 800 21px/1 var(--p-label); }
+.party .acts { display: grid; gap: 10px; align-self: end; } .party .go { min-height: 68px; font-size: 27px; overflow: hidden; } .party .row { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 8px; }
+.party .best { font: 800 21px/1.2 var(--p-label); }
+.party.hand { grid-template-rows: auto minmax(90px, 1fr) auto auto auto; } .party.hand .art { width: calc(100% + var(--p-sl) + var(--p-sr)); margin: 0 calc(var(--p-sr) * -1) 0 calc(var(--p-sl) * -1); height: 100%; min-height: 0; object-fit: contain; object-position: 50% 100%; border-bottom: var(--p-line) solid #fff; }
+.party.hand h2 b { display: block; font-size: 1.42em; line-height: 1.02; }
+.party .how { list-style: none; display: grid; gap: 4px; font-size: 17px; font-weight: 600; } .party .how li { padding-left: 20px; position: relative; } .party .how li::before { content: ""; position: absolute; left: 0; top: .42em; width: 9px; height: 9px; border-radius: 50%; background: var(--p-ink); }
+.party.score { grid-template-rows: auto auto auto auto auto 1fr; } .party.score .points { font: 400 clamp(56px, 19vw, 92px)/1 var(--p-title); letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .party.score .best { color: var(--p-yellow); font-size: 25px; }
+.ranks { list-style: none; background: #fff; color: var(--p-ink); border-radius: 16px; overflow: hidden; } .ranks li { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 48px; padding: 4px 16px 6px; font: 800 21px/1.1 var(--p-label); } .ranks li + li { border-top: 2px solid #dfe4ee; }
+.ranks i { font-style: normal; } .ranks span { font-variant-numeric: tabular-nums; } .ranks small { font: 600 14px/1 var(--p-body); color: #555c6b; margin-right: 10px; } .ranks .me { background: var(--p-yellow); }
+.party-clock { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); min-width: 64px; padding: 3px 12px 6px; border-radius: 10px; background: var(--p-ink); color: #fff; font: 800 30px/1 var(--p-label); text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; } [data-g=zombie] .party-clock { left: var(--sl); top: calc(var(--st) + 32px); transform: none; } [data-g=color] .party-clock { top: calc(var(--slab, 90px) + 12px); }
+.party-clock.hurry { background: var(--p-yellow); color: var(--p-ink); }
+@media (max-height: 640px) and (orientation: portrait) { .party { gap: 8px; } .party h2 { font-size: 31px; } .party .how { font-size: 15px; } .party .go { min-height: 58px; font-size: 23px; } .party .best { font-size: 18px; } .ranks li { min-height: 40px; font-size: 19px; } .party.score .points { font-size: 54px; } }
+@media (orientation: landscape) and (max-height: 560px) {
+  .party { column-gap: 26px; row-gap: 8px; padding-top: 14px; } .party h2 { font-size: 34px; } .party .go { min-height: 56px; font-size: 24px; } .party .how { font-size: 15px; gap: 1px; } .party .best { font-size: 18px; }
+  .party.hand { grid-template: auto auto auto 1fr / 36% minmax(0, 1fr); } .party.hand > * { grid-column: 2; } .party.hand .art { grid-column: 1; grid-row: 1 / 5; margin: -14px 0 calc(var(--p-sb) * -1) calc(var(--p-sl) * -1); width: calc(100% + var(--p-sl)); height: calc(100dvh); border: 0; border-right: var(--p-line) solid #fff; padding: 20px 10px 0; } .party.hand h2 b { font-size: 1.25em; }
+  .party.score { grid-template: auto auto auto auto 1fr / 40% minmax(0, 1fr); } .party.score > * { grid-column: 1; } .party.score .ranks { grid-column: 2; grid-row: 1 / 6; align-self: center; } .party.score .points { font-size: 60px; } .ranks li { min-height: 42px; font-size: 19px; }
+}
+@media (orientation: landscape) and (max-height: 350px) { .party { row-gap: 5px; padding-top: 10px; padding-bottom: 6px; } .party h2 { font-size: 26px; } .party .how { font-size: 14px; } .party .go { min-height: 50px; } .party .acts { gap: 5px; } .party .p-text { min-height: 38px; } }

@@ -5,6 +5,7 @@ import { sfx, synth, unlockAudio, isMuted, vibrate } from '../../common/sfx.js';
 import { Fx } from '../../common/fx.js';
 import { grab, collage, mosaic } from './photo.js';
 import { Meter } from '../../common/limit-game.js';
+import { Turn } from '../../common/party-view.js';
 import { Invite } from '../../common/invite.js';
 import { Today } from '../../common/daily-view.js';
 import { soundButton } from '../../common/screens.js';
@@ -305,6 +306,7 @@ function rainbowShot(r, pic) {
 
 // ───────── 끝 ─────────
 function over() {
+  if (party.on) { S.phase = 'over'; torch(false); return party.done(S.score); }
   const mine = S;
   S.phase = 'over'; meter.end({ friend: !solo() });
   const won = S.duel[me] >= R.duelWin; if (!solo()) series.add(won ? me : 1 - me);
@@ -430,7 +432,7 @@ setInterval(() => {
   if (!S || S.phase === 'over' || $('game').hidden || (solo() && document.hidden)) return;
   const dt = (solo() ? Math.min(200, gap) : gap) / 1000; // 혼자일 때 다른 앱에 가면 시간이 멈춤
   if (now - meterAt > 400) { meterAt = now; const f = frame(); if (f) light.push(f.px); updateTorch(); }
-  S.left -= dt;
+  S.left -= dt; if (party.on && S.phase !== 'count' && party.tick(dt)) return over();
   switch (S.phase) {
     case 'count': {
       const n = Math.ceil(S.left / 0.8);
@@ -490,7 +492,7 @@ $('game').addEventListener('pointerdown', e => {
   if (e.target.closest('#btnPass')) return pass();
   if (e.target.closest('#btnTorch')) return torch(!torchOn);
   if (e.target.closest('#btnQuit')) { // 두 번 눌러야 끝남
-    if (performance.now() - S.quit < 2500) return solo() && S.photos.length ? over() : home();
+    if (performance.now() - S.quit < 2500) return solo() && S.photos.length && !party.on ? over() : home();
     const mine = S; S.quit = performance.now(); $('btnQuit').textContent = '정말?'; setTimeout(() => { if (S === mine) $('btnQuit').textContent = '그만'; }, 2500);
     return;
   }
@@ -506,6 +508,7 @@ let lastKind = 'solo';
 const start = kind => { lastKind = kind; begin(kind); };
 const invite = new Invite('color', '색깔 사냥'), today = new Today('color');
 const paper = new Paper(), meter = new Meter('color', { home, code: $('code'), host: () => start('host') });
+const party = new Turn('color', { start: () => start('solo'), home });
 $('btnSolo').onclick = () => start('solo');
 $('btnHost').onclick = () => start('host');
 $('btnJoin').onclick = () => start('guest');

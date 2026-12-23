@@ -6,6 +6,7 @@ import { Fx } from '../../common/fx.js';
 import { zfx } from './sounds.js';
 import { ICONS } from './icons.js';
 import { Meter } from '../../common/limit-game.js';
+import { Turn } from '../../common/party-view.js';
 import { Invite } from '../../common/invite.js';
 import { Today } from '../../common/daily-view.js';
 import { soundButton } from '../../common/screens.js';
@@ -165,7 +166,7 @@ function act(msg, run) { if (mode === 'guest') net?.send(msg); else if (game) em
 // ───────── 한 판 ─────────
 function resetLocal() {
   my = { ammo: L.RULES.mag, loadAt: 0, loadMs: 0, tried: false, lastShot: 0, crit: false, hold: null, S: L.stats({}), shots: 0, hits: 0, count: 0, cards: '', pal: null, score: 0, passed: false, shownScore: 0, combo: 0, why: '', told: 0, step: 0, beatAt: 0, groanAt: 0, helpAt: 0, pickFrom: 0 };
-  best = record(mode !== 'solo').score;
+  best = party.on ? party.best : record(mode !== 'solo').score; // 모임 대회에서는 이 종목 1등 점수
   slowmo = freeze = 0; playing = true;
   for (const id of ['notice', 'floats', 'slime', 'arrows']) $(id).textContent = '';
   arrows.length = 0;
@@ -437,6 +438,7 @@ function saveRecord() {
   return { old, score, fresh };
 }
 async function gameOver() {
+  if (party.on) { playing = false; meter.end(); $('pick').hidden = $('ring').hidden = true; return party.done(total()); }
   const id = session, mine = my, { old, score, fresh } = saveRecord();
   playing = false; meter.end({ friend: mode !== 'solo' }); body.classList.add('isdown'); gun.want.down = 1; $('pick').hidden = true; $('ring').hidden = true;
   sfx.dead(); vibrate([300, 80, 400]);
@@ -503,6 +505,7 @@ let lastTick = performance.now(), lastSent = 0;
 setInterval(() => {
   const now = performance.now(), dt = Math.min(0.25, (now - lastTick) / 1000); lastTick = now;
   if (!playing || !view || paused()) return;
+  if (party.on && view.phase !== 'pick' && view.wave && party.tick(dt)) { game.over = true; return gameOver(); }
   if (mode !== 'guest') {
     const ev = L.tick(game, mode === 'solo' && slowmo > 0 ? dt * 0.35 : dt);
     if (ev.length) { lastSent = now; emit(ev); }
@@ -561,6 +564,7 @@ let lastKind = 'solo';
 const start = kind => { lastKind = kind; begin(kind); };
 const invite = new Invite('zombie', '좀비 막기'), today = new Today('zombie');
 const paper = new Paper(), meter = new Meter('zombie', { home, code: $('code'), host: () => start('host') });
+const party = new Turn('zombie', { start: () => start('solo'), home });
 $('btnHost').onclick = () => start('host');
 $('btnJoin').onclick = () => start('guest');
 $('btnSolo').onclick = () => start('solo');

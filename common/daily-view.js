@@ -2,6 +2,7 @@
 import { EVERY, STICKERS, begin, report, resultText, state, wear } from './daily.js';
 import { dialog } from './limit-view.js';
 import { sfx } from './sfx.js';
+import { partyOn } from './party.js';
 const art = id => new URL(`./art/stickers/${id}.svg`, import.meta.url).href;
 const dots = n => Array.from({ length: EVERY }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
 
@@ -40,7 +41,7 @@ export class Today {
     this.tag = document.createElement('p'); this.tag.className = 'p-today-tag'; document.querySelector('#start .art').append(this.tag); this.draw(); addEventListener('pageshow', () => this.draw());
   }
   draw() { const s = state(); this.tag.hidden = s.goal.game !== this.game; this.tag.classList.toggle('done', s.done); this.tag.textContent = s.done ? '오늘 도장 받았어요' : `오늘의 종목: ${s.goal.text}`; }
-  begin() { this.line.textContent = ''; return begin(this.game); }
+  begin() { this.line.textContent = ''; return partyOn() ? Math.random : begin(this.game); } // 모임 대회에서 친구가 한 판은 내 도장으로 안 침
   skip() { this.line.textContent = ''; }
   end(stats) { const r = report(this.game, stats); this.line.textContent = resultText(r); this.line.classList.toggle('done', !!r?.done); this.draw(); return r; }
 }

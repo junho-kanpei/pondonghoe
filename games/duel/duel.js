@@ -7,6 +7,7 @@ import { sfx, unlockAudio, vibrate } from '../../common/sfx.js';
 import { Fx } from '../../common/fx.js';
 import { drawWheel, spin } from '../../common/wheel.js';
 import { Meter } from '../../common/limit-game.js';
+import { Turn } from '../../common/party-view.js';
 import { Invite } from '../../common/invite.js';
 import { Today } from '../../common/daily-view.js';
 import { clean, closeEditor, listOf, mine as myPenalty, penaltyButton, safeList } from '../../common/penalty.js';
@@ -421,7 +422,7 @@ function updateSupply(dt) {
 // ───────── 끝 ─────────
 async function gameOver() {
   setShield(false);
-  playing = false; meter.end({ friend: mode !== 'solo', practice: mode === 'solo' });
+  playing = false; meter.end({ friend: mode !== 'solo', practice: mode === 'solo' }); if (party.on) return party.done(view.score[0]);
   if (mode !== 'solo') series.add(view.result.winner);
   const r = view.result, pens = safeList(r.list, L.PENALTIES), id = session, solo = mode === 'solo', won = r.winner === me, mine = my;
   const alive = () => id === session && !playing && !$('over').hidden;
@@ -564,6 +565,7 @@ const start = kind => { lastKind = kind; begin(kind); };
 const invite = new Invite('duel', '카메라 결투'), today = new Today('duel');
 for (const id of ['btnPen', 'btnPen2']) penaltyButton($(id), pen => { if (mode === 'guest') net?.send({ t: 'pen', pen }); });
 const paper = new Paper(), meter = new Meter('duel', { home, code: $('code'), host: () => start('host'), practice: () => start('solo') });
+const party = new Turn('duel', { start: () => start('solo'), home, rules: R });
 $('btnHost').onclick = () => start('host');
 $('btnJoin').onclick = () => start('guest');
 $('btnSolo').onclick = () => start('solo');

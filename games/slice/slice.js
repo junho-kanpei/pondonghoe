@@ -8,6 +8,7 @@ import { Paper } from '../../common/award.js';
 import { HandEye, match } from './hands.js';
 import * as A from './art.js';
 import { Meter } from '../../common/limit-game.js';
+import { Turn } from '../../common/party-view.js';
 import { Today } from '../../common/daily-view.js';
 import * as L from './logic.js';
 
@@ -292,7 +293,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 // ───────── 끝 ─────────
 async function over() {
-  meter.end();
+  meter.end(); if (party.on) { $('bossBar').hidden = true; $('hint').textContent = ''; notice('끝!', 'hot', 1000); return party.done(g.sides[0].score); }
   const id = session, game = g, s = g.sides, rec = mode.cam ? 'sliceBest' : 'sliceTouchBest'; $('bossBar').hidden = true; $('hint').textContent = ''; for (const b of [...hands, ...fingers.values()]) b.stop();
   let rank, points, text, next, fresh = false; const total = +store.get('sliceTotal') || 0, cuts = s.reduce((a, q) => a + q.cuts, 0), bombs = s.reduce((a, q) => a + q.bombs, 0), stat = [];
   if (g.two) {
@@ -331,6 +332,7 @@ for (const ev of ['pointerup', 'touchend']) document.addEventListener(ev, unlock
 
 const today = new Today('slice'), meter = new Meter('slice', { home }), paper = new Paper({ lie: true });
 const pickBlade = () => { store.blade = Math.min(+store.get('sliceBlade') || 0, A.BLADES.length - 1); };
+const party = new Turn('slice', { start: () => { pickBlade(); begin(false, true); }, home, rules: R });
 $('btnSolo').onclick = () => { pickBlade(); begin(false, true); }; $('btnTwo').onclick = () => { pickBlade(); begin(true, true); }; $('btnTouch').onclick = () => { pickBlade(); begin(false, false); };
 $('btnRetry').onclick = () => begin(mode.two, true); $('btnFinger').onclick = () => begin(mode.two, false); $('btnCancel').onclick = $('btnHome').onclick = home; $('btnAgain').onclick = again;
 $('btnQuit').onclick = () => { if (my.quit) return home(); my.quit = performance.now() + 2500; $('btnQuit').textContent = '한 번 더 누르면 나가요'; $('btnQuit').classList.add('sure'); };

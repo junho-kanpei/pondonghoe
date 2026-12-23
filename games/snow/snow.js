@@ -12,6 +12,7 @@ import { View } from '../../common/view.js';
 import { AIM_Y, flick, flyMs, touch } from './throwing.js';
 import * as A from './art.js';
 import { Meter } from '../../common/limit-game.js';
+import { Turn } from '../../common/party-view.js';
 import { Invite } from '../../common/invite.js';
 import { Today } from '../../common/daily-view.js';
 import { clean, closeEditor, listOf, mine as myPenalty, penaltyButton, safeList } from '../../common/penalty.js';
@@ -450,6 +451,7 @@ setInterval(() => {
 let photoFile = null;
 async function gameOver() {
   dropShield(false); playing = false; meter.end({ friend: !!net }); my.grab = null; my.fly = []; my.inc = []; photoFile = null;
+  if (party.on) return party.done(view.made * 100 + view.snow[1]);
   const id = session, mine = my, solo = mode === 'solo', person = mode === 'person', r = view?.result, won = solo || person || r.winner === me, draw = r?.winner === -1;
   const rate = my.throws ? Math.round(my.hits / my.throws * 100) : 0, d = { game: 'snow', title: '눈싸움', kind: 'award' };
   let next, stat = `${my.throws}번 던져 ${my.hits}번 명중(${rate}%)` + (person ? '' : `, ${my.dodged}번 피함`);
@@ -544,6 +546,7 @@ const start = kind => { lastKind = kind; begin(kind); };
 const invite = new Invite('snow', '눈싸움'), today = new Today('snow');
 for (const id of ['btnPen', 'btnPen2']) penaltyButton($(id), pen => { if (mode === 'guest') net?.send({ t: 'pen', pen }); });
 const paper = new Paper(), meter = new Meter('snow', { home, code: $('code'), host: () => start('host') });
+const party = new Turn('snow', { start: () => start('person'), home, rules: R });
 $('btnHost').onclick = () => start('host'); $('btnJoin').onclick = () => start('guest'); $('btnSolo').onclick = () => start('solo'); $('btnPerson').onclick = () => start('person');
 $('btnRetry').onclick = () => begin(lastKind); $('btnCancel').onclick = $('btnHome').onclick = home;
 $('btnQuit').onclick = () => { if (my.quit) return home(); my.quit = Date.now() + 2500; $('btnQuit').textContent = '한 번 더 누르면 나가요'; $('btnQuit').classList.add('sure'); };

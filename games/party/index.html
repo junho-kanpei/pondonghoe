@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2340f0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="../../icons/icon-32.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<title>모임 대회</title>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="preload" href="../../common/fonts/Taebaek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/theme.css">
+<link rel="stylesheet" href="../../common/party.css">
+<link rel="stylesheet" href="style.css">
+<style>@view-transition { navigation: auto; }</style>
+</head>
+<body class="p-page p-blue">
+<main id="setup" class="screen" hidden>
+  <nav><a class="p-text" href="../../index.html">종목 고르기</a></nav>
+  <header><div><h1 class="p-h1">모임 대회</h1><p class="lead">휴대폰 하나를 돌려 가며 3종목.<br>꼴찌는 벌칙!</p></div><img src="../../common/art/party.svg" alt=""></header>
+  <section><h2 id="qWho">몇 명이에요?</h2>
+    <div class="p-seg" id="count" role="radiogroup" aria-labelledby="qWho"></div>
+    <div id="names"></div></section>
+  <section><h2 id="qWhat">종목 3개</h2><p id="pickSay" class="say" role="status"></p>
+    <div id="events" role="group" aria-labelledby="qWhat"></div></section>
+  <div class="acts"><button id="btnStart" class="p-btn y go">대회 시작</button><p class="tip" id="startSay"></p></div>
+</main>
+
+<main id="mid" class="screen" hidden>
+  <h1 id="midTitle" class="p-h1"></h1>
+  <p id="midSay" class="lead"></p>
+  <ol id="midRanks" class="ranks"></ol>
+  <p id="tieSay" class="tip" hidden>점수가 같으면 종목 기록이 더 좋은 사람이 앞이에요.</p>
+  <div id="next"><img alt=""><p><small></small><b></b><span></span></p></div>
+  <div class="acts"><button id="btnGo" class="p-btn y go"></button><div class="row"><button id="btnNew" class="p-text">이 대회 지우고 새로 하기</button><a class="p-text" href="../../index.html">나가기</a></div></div>
+</main>
+
+<main id="wheelView" class="screen" hidden>
+  <h1 id="who" class="p-h1"></h1>
+  <div id="wheelBox"><canvas id="wheel" width="640" height="640" aria-hidden="true"></canvas></div>
+  <p id="penalty" role="status"></p>
+  <div class="acts"><button id="btnSpin" class="p-btn y go">룰렛 돌리기</button><div class="row"><button id="btnPen" class="p-text"></button></div></div>
+</main>
+
+<div id="over" class="p-over" hidden>
+  <div id="paper"></div>
+  <div class="p-acts">
+    <p id="overNext" class="next"></p>
+    <button id="btnAgain" class="p-btn y"></button>
+    <button id="btnSend" class="p-btn w">상장 보내기</button>
+    <a id="btnHome" class="p-btn" href="../../index.html">처음으로</a>
+    <p id="limitLine" class="limit-line"></p>
+    <p id="sendText" class="say" role="status"></p>
+  </div>
+</div>
+<script type="module" src="party.js"></script>
+</body>
+</html>

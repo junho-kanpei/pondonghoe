@@ -3,23 +3,28 @@ import { begin, canStart, finish, finishWithFriend, refund } from './limit.js';
 import { firstNotice, resultLine, showEmpty, showFriendEmpty } from './limit-view.js';
 import { offerOutside } from './inapp.js';
 import { registerWorker } from './install.js';
+import { paid, partyOn, payOnce } from './party.js';
 
 const $ = id => document.getElementById(id);
 export class Meter {
   // home: 처음 화면으로, code: 방 번호 칸(번호로 둘이 하는 게임만), host: 방 만들기, practice: 안 세는 연습 시작
   constructor(game, { home, code, host, practice }) {
-    Object.assign(this, { game, home, host, round: null, swap: false, asked: null });
+    Object.assign(this, { game, home, host, round: null, swap: false, asked: null, party: partyOn() });
     this.line = document.createElement('p'); this.line.className = 'limit-line'; this.line.setAttribute('role', 'status');
     $('overNext').after(this.line); // 결과 화면의 노란 글 바로 아래
-    this.choices = { onJoin: code && (() => { home(); code.focus(); }), onPractice: practice, menu: code ? '' : new URL('../index.html', import.meta.url).href };
+    this.choices = { onJoin: code && !this.party && (() => { home(); code.focus(); }), onPractice: this.party ? null : practice, menu: code && !this.party ? '' : new URL('../index.html', import.meta.url).href };
     firstNotice().then(offerOutside);
     registerWorker(); // 초대 주소로 바로 들어온 사람도 큰 인식 파일이 저장되게
   }
   // 처음 화면에서 시작 단추를 눌렀을 때. 손님은 부르지 않음
-  allow() { if (canStart()) return true; showEmpty(this.choices); return false; }
+  allow() { if (canStart() || (this.party && paid())) return true; showEmpty(this.choices); return false; }
   // 판이 진짜 시작할 때. 다른 탭에서 다 써 버렸으면 false
   start({ guest = false, practice = false } = {}) {
     this.leave();
+    if (this.party) { // 모임 대회는 전체가 1판: 첫 사람 때 한 번만 셈
+      if (payOnce(() => { const id = begin('party'); if (id) finish(id); return !!id; })) return true;
+      this.home(); showEmpty(this.choices); return false;
+    }
     this.round = begin(this.game, { guest, practice });
     this.line.textContent = ''; this.swap = false; this.asked = null;
     if (this.round) return true;

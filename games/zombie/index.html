@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ff9ccb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="../../icons/icon-32.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<title>좀비 막기</title>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="preload" href="../../common/fonts/Taebaek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../common/theme.css">
+<style>@view-transition { navigation: auto; }</style>
+<link rel="modulepreload" href="../../common/vendor/three.module.min.js">
+</head>
+<body data-g="zombie">
+<div id="stage">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="gun" hidden></canvas>
+</div>
+
+<div id="game" hidden>
+  <div id="low"></div>
+  <div id="slime"></div>
+  <div id="flash"></div>
+  <div id="arrows"></div>
+
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="ring" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="r0"/><circle cx="50" cy="50" r="42" class="rz" pathLength="100"/><g id="needle"><path d="M50 1v15"/></g></svg><span>노란 칸에서 톡!</span></div>
+  <div id="mark"><i></i><i></i><i></i><i></i></div>
+  <div id="floats"></div>
+
+  <div id="me">
+    <div class="hp"><u id="hpLag"></u><i id="hpBar"></i><span id="hpNum">100</span></div>
+    <div id="pal" hidden>친구 <div class="hp"><i id="palBar"></i></div></div>
+  </div>
+  <div id="top"><b id="waveText"></b><span id="leftText"></span>
+    <div id="boss" hidden>왕좀비<div class="hp"><u id="bossLag"></u><i id="bossBar"></i></div></div></div>
+  <div id="points"><b id="score">0</b><span id="chase"></span></div>
+  <div id="combo" hidden><b id="comboNum"></b><span id="comboText"></span><div class="meter"><i id="comboBar"></i></div></div>
+  <div id="help" hidden><span id="helpText"></span><div class="meter"><i id="helpBar"></i></div></div>
+  <div id="notice"></div>
+
+  <button id="bomb" aria-label="폭탄"><span id="bombIcon"></span><b id="bombNum">1</b><em>폭탄</em></button>
+  <button id="reload"><span>재장전</span></button>
+  <div id="ammo"><span id="ammoNow">8</span></div>
+
+  <div id="down" hidden><b>쓰러졌다</b><span id="downText"></span><div class="meter"><i id="downBar"></i></div></div>
+</div>
+
+<div id="pick" hidden>
+  <h2 id="pickTitle"></h2>
+  <p id="pickText"></p>
+  <div id="cards"></div>
+  <div id="bag"></div>
+</div>
+
+<div id="start" class="p-page p-start">
+  <nav><a class="p-text" href="../../index.html">종목 고르기</a><button id="mute" class="p-text"></button></nav>
+  <div class="art"><img src="../../common/art/zombie.svg" alt=""></div>
+  <div class="info">
+    <h1 class="p-h1">좀비 막기</h1>
+    <p class="lead">우리 집에 좀비가 나왔다</p>
+    <ul class="how"><li>화살표와 소리 쪽으로 몸 돌리기</li><li>가운데에 맞추고 화면 톡</li><li>한 파도 막을 때마다 아이템 고르기</li></ul>
+    <div id="seat" class="p-seg" role="radiogroup" aria-label="좀비가 나오는 범위"><button data-seat="0" role="radio">서서: 사방에서</button><button data-seat="1" role="radio">앉아서: 앞쪽만</button></div>
+    <div class="p-acts">
+      <button id="btnSolo" class="p-btn wide">혼자 하기</button>
+      <button id="btnHost" class="p-btn w wide">둘이 할 방 만들기</button>
+      <input id="code" class="p-field" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="방 번호" aria-label="방 번호 4자리" autocomplete="off">
+      <button id="btnJoin" class="p-btn w">들어가기</button>
+    </div>
+    <p class="tip"><span id="record"></span>제자리에서 천천히 돌고, 걷지 마세요.</p>
+  </div>
+</div>
+
+<div id="wait" class="p-page p-wait" hidden>
+  <img class="art" src="../../common/art/zombie.svg" alt="">
+  <h2 id="waitTitle"></h2>
+  <div id="roomCode" hidden></div>
+  <p id="waitText"></p>
+  <p id="waitLoad" class="load"></p>
+  <div class="row"><button id="btnRetry" class="p-btn" hidden>다시 시도</button><button id="btnCancel" class="p-btn w">처음으로</button></div>
+</div>
+
+<div id="over" class="p-page p-blue p-over" hidden>
+  <div id="paper"></div>
+  <div class="p-acts">
+    <p id="overNext" class="next"></p>
+    <button id="btnAgain" class="p-btn y">한 판 더</button>
+    <button id="btnSend" class="p-btn w">상장 보내기</button>
+    <button id="btnHome" class="p-btn">처음으로</button>
+    <p id="sendText" class="say" role="status"></p>
+  </div>
+</div>
+
+<div id="rotate"><svg viewBox="0 0 130 110" aria-hidden="true"><rect x="8" y="8" width="44" height="80" rx="8" stroke-dasharray="7 10" opacity=".7"/><rect x="42" y="56" width="82" height="46" rx="8" fill="#fff"/><path d="M112 72v14M70 18a34 34 0 0 1 30 26M100 44l-12-3M100 44l4-12"/></svg><b>휴대폰을 옆으로 눕혀 주세요</b><span>안 돌아가면 화면 회전 잠금을 풀어 주세요</span></div>
+<script type="module" src="zombie.js"></script>
+</body>
+</html>

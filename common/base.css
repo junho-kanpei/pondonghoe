@@ -1,0 +1,14 @@
+/* 모든 화면의 바탕. 색·글꼴 이름은 theme.css 의 --p-* 를 그대로 씀 (theme.css 를 꼭 같이 연결) */
+:root {
+  --ink: #14161c; --ink2: #2b2f3a; --cream: #fff; --orange: var(--p-lane, #ffd21e); --yellow: #ffd21e; --sky: #5cc8ff; --red: #ff3b2d;
+  --big: Hada, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --sl: max(16px, env(safe-area-inset-left)); --sr: max(16px, env(safe-area-inset-right));
+  --st: max(10px, env(safe-area-inset-top)); --sb: max(12px, env(safe-area-inset-bottom));
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background: var(--ink); color: var(--cream);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; word-break: keep-all; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }

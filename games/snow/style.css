@@ -1,0 +1,76 @@
+:root { --navy: #14161c; --warm: #f0402c; }
+html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; position: fixed; inset: 0; background: #bfe3ff; color: #fff; }
+#stage { position: fixed; inset: 0; background: var(--navy); will-change: transform; }
+#video, #world, #stuck { position: absolute; inset: 0; width: 100%; height: 100%; }
+#video { object-fit: cover; } #world, #stuck { pointer-events: none; }
+#game { position: fixed; inset: 0; touch-action: none; font-family: var(--big); }
+#game > :not(button) { pointer-events: none; }
+#flash, #wall { position: absolute; inset: 0; }
+#flash { opacity: 0; }
+#flash.hurt { background: rgba(217,236,255,.95); animation: fade .45s ease-out; }
+#flash.warm { background: radial-gradient(ellipse at center, transparent 30%, rgba(255,150,40,.85)); animation: fade .7s ease-out; }
+#flash.guard { background: rgba(120,190,255,.6); animation: fade .3s ease-out; }
+#flash.snap { background: #fff; animation: fade .5s ease-out; }
+@keyframes fade { from { opacity: 1; } to { opacity: 0; } }
+
+/* 눈벽 */
+#wall { top: 18%; background: repeating-linear-gradient(0deg, transparent 0 74px, #9cc6ee 74px 80px), repeating-linear-gradient(90deg, #ffffffeb 0 104px, #9cc6eeeb 104px 110px); border-top: 6px solid var(--navy); animation: wall .14s ease-out; }
+@keyframes wall { from { transform: translateY(70%); } }
+
+#aim { position: absolute; left: 50%; top: 43%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 2px var(--navy), inset 0 0 0 2px var(--navy); transition: transform .15s; }
+#aim.s2 { transform: scale(1.4); } #aim.s3 { transform: scale(2); } #aim.on { border-color: #ffd21e; }
+
+/* 위쪽 상태 */
+.who { position: absolute; top: var(--st); display: flex; align-items: center; gap: 6px; font-size: 20px; line-height: 1.05; text-shadow: 0 0 5px var(--navy), 0 1px 3px var(--navy); }
+.who.me { left: var(--sl); } .who.foe { right: var(--sr); flex-direction: row-reverse; text-align: right; }
+.who b, .who small { display: block; } .who small { font-size: 17px; }
+.man { position: relative; width: 58px; height: 72px; } .man svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.man .ghost { filter: brightness(0); opacity: .5; } .man .fill { transition: clip-path .4s; }
+.man.pop { animation: man .4s; } @keyframes man { 30% { transform: scale(1.35) rotate(-8deg); } }
+#timer { position: absolute; top: var(--st); left: 0; right: 0; text-align: center; font-size: 46px; line-height: 1; -webkit-text-stroke: 7px var(--navy); paint-order: stroke fill; font-variant-numeric: tabular-nums; }
+#timer.hurry { color: #ffd21e; }
+#score { position: absolute; top: var(--st); right: var(--sr); text-align: right; line-height: 1; text-shadow: 0 0 5px var(--navy), 0 1px 3px var(--navy); }
+#score b { display: block; font-size: 40px; font-variant-numeric: tabular-nums; } #score small { font-size: 18px; }
+.chip { border: 0; border-radius: 999px; background: rgba(20,22,28,.78); color: #fff; font: 700 14px/1 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; padding: 0 14px; height: 40px; }
+#mute { position: fixed; z-index: 9; right: var(--sr); top: calc(var(--st) + 2px); }
+.ingame #mute { top: calc(var(--st) + 82px); }
+#btnQuit { position: absolute; left: var(--sl); top: calc(var(--st) + 82px); } #btnQuit.sure { background: var(--warm); }
+
+.arrow { position: absolute; top: 40%; width: 44px; height: 60px; background: var(--warm); animation: arrow .4s infinite alternate; }
+#arrowL { left: max(8px, env(safe-area-inset-left)); clip-path: polygon(100% 0, 100% 100%, 0 50%); --d: -8px; } #arrowR { right: max(8px, env(safe-area-inset-right)); clip-path: polygon(0 0, 0 100%, 100% 50%); --d: 8px; }
+@keyframes arrow { to { transform: translateX(var(--d)) scale(1.1); } }
+
+.float { position: absolute; left: calc(50% + var(--dx)); top: calc(43% - 46px); font-size: 44px; line-height: 1; -webkit-text-stroke: 8px var(--navy); paint-order: stroke fill; white-space: nowrap; animation: pop 1s cubic-bezier(.2,.9,.3,1) forwards; }
+.float.head { font-size: 60px; color: #ffd21e; } .float.bad { top: 60%; color: #9ed1ff; } .float.good { color: #ffd21e; }
+@keyframes pop { 0% { transform: translate(-50%, 10px) scale(.3); } 14% { transform: translate(-50%, -14px) scale(1.25); } 26% { transform: translate(-50%, -18px) scale(1); } 70% { opacity: 1; } 100% { transform: translate(-50%, -88px) scale(.92); opacity: 0; } }
+#notice { position: absolute; left: 12px; right: 12px; top: 24%; text-align: center; font-size: 40px; line-height: 1.05; -webkit-text-stroke: 8px var(--navy); paint-order: stroke fill; }
+#notice.pop { animation: notice .28s cubic-bezier(.2,1.6,.4,1); } #notice.count { font-size: 140px; color: #ffd21e; -webkit-text-stroke-width: 16px; } #notice.warn { color: #ffd21e; font-size: 52px; }
+@keyframes notice { from { transform: scale(1.6); opacity: 0; } }
+#hint { position: absolute; left: 16px; right: 16px; bottom: calc(var(--sb) + 218px); text-align: center; font: 700 16px/1.35 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; text-shadow: 0 0 4px var(--navy), 0 1px 3px var(--navy), 0 0 8px var(--navy); }
+
+/* 손 */
+#hand { position: absolute; left: 50%; bottom: 0; width: 240px; height: 210px; margin-left: -120px; }
+#mitten { position: absolute; left: 40px; bottom: -14px; width: 160px; height: 130px; transition: transform .12s; } #mitten svg { width: 100%; height: 100%; }
+#hand.throw #mitten { transform: translateY(-34px) rotate(-9deg); } #hand.hold #mitten { animation: knead .22s infinite alternate; }
+@keyframes knead { to { transform: translateX(4px) rotate(3deg); } }
+#ball { position: absolute; left: 20px; bottom: 34px; width: 200px; height: 200px; }
+#stock { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) - 4px); display: flex; gap: 5px; justify-content: center; }
+#stock i { width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px var(--navy); } #stock i.off { background: rgba(20,22,28,.55); }
+#shield { position: absolute; border: 0; background: none; left: calc(var(--sl) - 4px); bottom: calc(var(--sb) + 14px); width: 92px; height: 92px; touch-action: none; }
+#shield svg { width: 100%; height: 100%; } #shield circle { fill: rgba(20,22,28,.6); stroke-width: 7; } #shield .ring0 { stroke: rgba(255,255,255,.3); }
+#shield .ring { fill: none; stroke: #ffd21e; transform: rotate(-90deg); transform-origin: center; stroke-dasharray: 100 100; } #shield.empty { opacity: .5; } #shield:active { transform: scale(.94); }
+#shield::after { content: '눈벽'; position: absolute; left: 0; right: 0; bottom: 5px; font-size: 17px; line-height: 1; text-shadow: 0 0 4px var(--navy), 0 1px 2px var(--navy); }
+#pause { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 8px; background: rgba(20,22,28,.82); font-size: 21px; } #pause b { font-size: 54px; line-height: 1; }
+
+/* 창: 시작·기다림·결과 모양은 common/theme.css */
+#over { --rest: 740px; } .photoRow { grid-column: 1 / -1; display: flex; justify-content: center; } .photoRow:not(:has(button:not([hidden]))) { display: none; }
+#count3 { display: none; } #over.shoot { background: none; } #over.shoot > :not(#count3) { display: none; } /* 기념사진: 카메라만 보이게 */
+#over.shoot #count3 { display: grid; position: absolute; inset: 0; place-items: center; font: 800 150px/1 var(--big); color: #ffd21e; -webkit-text-stroke: 16px var(--navy); paint-order: stroke fill; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  #hand { transform: scale(.72); transform-origin: bottom; } #hint { bottom: calc(var(--sb) + 158px); } #notice { top: 22%; } #notice.count { font-size: 100px; }
+  #code, #btnJoin { order: 1; } #btnPerson { order: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .arrow { animation: none; } }
+#mute { color: #fff; } body:not(.ingame) #mute { background: none; color: var(--p-ink); font: 600 16px/1 var(--p-body); text-decoration: underline; text-underline-offset: 4px; right: calc(var(--p-sr) - 14px); top: var(--p-st); height: 44px; }
+#shield.teach { animation: teach .5s infinite alternate; } @keyframes teach { to { transform: scale(1.14); } }

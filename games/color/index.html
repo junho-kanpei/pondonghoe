@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffd21e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="../../icons/icon-32.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<title>색깔 사냥</title>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="preload" href="../../common/fonts/Taebaek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../common/theme.css">
+<style>@view-transition { navigation: auto; }</style>
+</head>
+<body data-g="color">
+<div id="stage"><video id="video" playsinline muted autoplay></video></div>
+
+<div id="game" hidden>
+  <div id="flash"></div>
+  <div id="lens"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="l0"/><circle cx="50" cy="50" r="46" class="l1" id="lensArc" pathLength="100"/></svg></div>
+  <div id="hint"></div>
+  <div id="floats"></div>
+
+  <div id="slab"></div>
+  <div id="hud">
+    <div id="lives" aria-label="남은 기회"></div>
+    <div id="duelBar" hidden><span>나 <i class="pips" id="myPips"></i></span><span>친구 <i class="pips" id="foePips"></i></span></div>
+    <div id="points"><b id="score">0</b><span id="combo"></span></div>
+  </div>
+  <div id="drops" hidden></div>
+  <svg id="edge" aria-hidden="true"><rect class="e0"/><rect class="e1" id="edgeBar" pathLength="100"/></svg>
+  <div id="notice"></div>
+  <div id="snap" hidden><canvas id="snapPic" width="300" height="360"></canvas><b id="snapName"></b><span id="snapPts"></span></div>
+
+  <button id="btnQuit">그만</button>
+  <button id="shutter" aria-label="찍기"><i></i></button>
+  <button id="btnPass"><span>다른 색</span><b id="passNum">2</b></button>
+  <button id="btnTorch" hidden>손전등</button>
+</div>
+
+<div id="start" class="p-page p-start">
+  <nav><a class="p-text" href="../../index.html">종목 고르기</a><button id="btnSfx" class="p-text"></button></nav>
+  <div class="art"><img src="../../common/art/color.svg" alt=""></div>
+  <div class="info">
+    <h1 class="p-h1">색깔 사냥</h1>
+    <p class="lead">“노란 거!” 하면 뛰지 말고 빨리 걷기</p>
+    <ul class="how"><li>부르는 색 물건을 찾아 가운데에</li><li>시간이 끝나기 전에 찰칵</li><li>연속으로 찾으면 점수가 커져요</li></ul>
+    <div id="book"></div><p id="bookText" class="tip"></p>
+    <div class="p-acts">
+      <button id="btnSolo" class="p-btn wide">혼자 하기</button>
+      <button id="btnHost" class="p-btn w wide">둘이 할 방 만들기</button>
+      <input id="code" class="p-field" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="방 번호" aria-label="방 번호 4자리" autocomplete="off">
+      <button id="btnJoin" class="p-btn w">들어가기</button>
+      <button id="btnVoice" class="p-text wide">목소리 켬</button>
+    </div>
+    <p class="tip">계단과 바닥을 조심해요. 사진은 직접 보낼 때만 나가요.</p>
+  </div>
+</div>
+
+<div id="wait" class="p-page p-wait" hidden>
+  <img class="art" src="../../common/art/color.svg" alt="">
+  <h2 id="waitTitle"></h2>
+  <div id="roomCode" hidden></div>
+  <p id="waitText"></p>
+  <p id="waitLoad" class="load"></p>
+  <div class="row"><button id="btnRetry" class="p-btn" hidden>다시 시도</button><button id="btnCancel" class="p-btn w">처음으로</button></div>
+</div>
+
+<div id="over" class="p-page p-blue p-over" hidden>
+  <div id="paper"></div>
+  <div class="p-acts">
+    <p id="overNext" class="next"></p>
+    <button id="btnAgain" class="p-btn y">한 판 더</button>
+    <button id="btnSend" class="p-btn w">상장 보내기</button>
+    <button id="btnHome" class="p-btn">처음으로</button>
+    <p id="sendText" class="say" role="status"></p>
+  </div>
+  <div id="album">
+    <div id="photos"></div>
+    <p id="photoTip" class="tip">빼고 싶은 사진은 눌러요. 상장에서도 빠져요. 저장하기 전에는 어디에도 남지 않아요.</p>
+    <div class="p-acts"><button id="btnSave" class="p-btn w">사진 모음 저장</button><button id="btnShare" class="p-btn w" hidden>사진 모음 공유</button></div>
+    <p id="saveText" class="tip" role="status"></p>
+  </div>
+</div>
+
+<script type="module" src="color.js"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f0402c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="../../icons/icon-32.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<title>카메라 결투</title>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="preload" href="../../common/fonts/Taebaek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../common/theme.css">
+<style>@view-transition { navigation: auto; }</style>
+<link rel="modulepreload" href="../../common/vendor/three.module.min.js">
+</head>
+<body data-g="duel">
+<div id="stage">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="range" hidden></canvas>
+  <canvas id="gun" hidden></canvas>
+</div>
+
+<div id="game" hidden>
+  <div id="low"></div>
+  <div id="flash"></div>
+  <div id="dome" hidden></div>
+
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="mark"><i></i><i></i><i></i><i></i></div>
+  <div id="floats"></div>
+  <div id="seen"></div>
+
+  <div class="side me"><b>나</b><div class="hp"><u id="myLag"></u><i id="myHp"></i></div><span class="pips" id="myPips"></span></div>
+  <div class="side foe" id="foe"><b>상대</b><div class="hp"><u id="foeLag"></u><i id="foeHp"></i></div><span class="pips" id="foePips"></span></div>
+  <div id="timer">90</div>
+
+  <div id="supply" hidden><span id="supplyText"></span><div class="meter"><i id="supplyMeter"></i></div></div>
+  <div id="supplyBox" hidden></div>
+  <div id="notice"></div>
+
+  <button id="shield" aria-label="방패"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45" class="ring0"/><circle cx="50" cy="50" r="45" class="ring" id="shieldRing" pathLength="100"/><path d="M50 20c9 7 17 9 25 9 1 24-6 42-25 52-19-10-26-28-25-52 8 0 16-2 25-9Z"/></svg><span>방패</span></button>
+  <button id="reload"><span>재장전</span></button>
+  <div id="ammo"><span id="ammoNow">8</span><small>탄창 <span id="magNow">3</span></small></div>
+
+  <div id="down" hidden><b>쓰러졌다</b><span id="downText"></span></div>
+</div>
+
+<div id="start" class="p-page p-start">
+  <nav><a class="p-text" href="../../index.html">종목 고르기</a><button id="mute" class="p-text"></button></nav>
+  <div class="art"><img src="../../common/art/duel.svg" alt=""></div>
+  <div class="info">
+    <h1 class="p-h1">카메라 결투</h1>
+    <p class="lead">숨어 있는 친구를 카메라로 찾아 쏘기</p>
+    <ul class="how"><li>조준하고 화면 톡. 머리는 3배</li><li>카메라를 손바닥으로 가리면 방패</li><li>말한 색 물건을 먼저 비추면 보급</li></ul>
+    <div class="p-acts">
+      <button id="btnHost" class="p-btn wide all">방 만들기</button>
+      <input id="code" class="p-field" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="방 번호" aria-label="방 번호 4자리" autocomplete="off">
+      <button id="btnJoin" class="p-btn w">들어가기</button>
+      <button id="btnSolo" class="p-text wide">혼자: 과녁 연습</button>
+    </div>
+    <p class="tip">90초 안에 먼저 3번 쓰러뜨리면 승리. 바닥을 치우고 뛰지 않아요.</p>
+  </div>
+</div>
+
+<div id="wait" class="p-page p-wait" hidden>
+  <img class="art" src="../../common/art/duel.svg" alt="">
+  <h2 id="waitTitle"></h2>
+  <div id="roomCode" hidden></div>
+  <p id="waitText"></p>
+  <p id="waitLoad" class="load"></p>
+  <div class="row"><button id="btnRetry" class="p-btn" hidden>다시 시도</button><button id="btnCancel" class="p-btn w">처음으로</button></div>
+  <button id="btnPen" class="p-text" hidden></button>
+</div>
+
+<div id="over" class="p-page p-blue p-over" hidden>
+  <div id="wheelStage">
+    <div><h2 id="overTitle"></h2><p id="overText"></p><div id="penalty" role="status"></div><p id="wheelTip"></p></div>
+    <div id="wheelBox"><canvas id="wheel" width="640" height="640"></canvas></div>
+  </div>
+  <div id="paper"></div>
+  <div class="p-acts">
+    <p id="overNext" class="next"></p>
+    <button id="btnAgain" class="p-btn y">한 판 더</button>
+    <button id="btnSend" class="p-btn w">상장 보내기</button>
+    <button id="btnHome" class="p-btn">처음으로</button>
+    <button id="btnWheel" class="p-text" hidden>벌칙 룰렛 돌려 보기</button><button id="btnPen2" class="p-text" hidden></button>
+    <p id="sendText" class="say" role="status"></p>
+  </div>
+</div>
+
+<div id="rotate"><svg viewBox="0 0 130 110" aria-hidden="true"><rect x="8" y="8" width="44" height="80" rx="8" stroke-dasharray="7 10" opacity=".7"/><rect x="42" y="56" width="82" height="46" rx="8" fill="#fff"/><path d="M112 72v14M70 18a34 34 0 0 1 30 26M100 44l-12-3M100 44l4-12"/></svg><b>휴대폰을 옆으로 눕혀 주세요</b><span>안 돌아가면 화면 회전 잠금을 풀어 주세요</span></div>
+<script type="module" src="duel.js"></script>
+</body>
+</html>

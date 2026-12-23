@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2340f0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>폰동회</title>
+<link rel="preload" href="common/fonts/Taebaek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="common/base.css">
+<link rel="stylesheet" href="common/theme.css">
+<style>
+  @view-transition { navigation: auto; } /* 화면 이어짐은 페이지 안에 바로 적어야 놓치지 않음 */
+  html { background: var(--p-blue); }
+  body { display: flex; flex-direction: column; }
+  header { padding: calc(var(--p-st) + 6px) var(--p-sr) 18px var(--p-sl); display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 8px; }
+  header h1 { width: fit-content; font: 400 min(22.5vw, 104px)/.92 var(--p-title); letter-spacing: -.03em; margin-left: -.03em; }
+  header p { font: 800 20px/1 var(--p-label); margin-top: 12px; }
+  ol { list-style: none; flex: 1; overflow-x: clip; display: grid; grid-auto-rows: minmax(92px, 1fr); }
+  li { position: relative; border-top: var(--p-line) solid #fff; background: var(--p-lane); }
+  a.go { position: absolute; inset: 0; color: var(--p-ink); text-decoration: none; padding: 12px 0 10px var(--p-sl); display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+  a.go b { font: 400 clamp(29px, 8.4vw, 36px)/1 var(--p-title); letter-spacing: -.02em; }
+  a.go span { font-size: 15px; font-weight: 600; line-height: 1.3; }
+  a.go .best { font-weight: 800; font-variant-numeric: tabular-nums; }
+  a.go em { font: 800 17px/1 var(--p-label); }
+  a.go img { position: absolute; bottom: -4px; height: calc(100% + 26px); aspect-ratio: 1; right: calc(2px + var(--i) * 5px); pointer-events: none; transition: transform .16s var(--p-out); }
+  a.go:active img { transform: translateX(-14px) rotate(-4deg); }
+  a.go:focus-visible { outline-offset: -6px; }
+  footer { background: var(--p-ink); color: #fff; padding: 4px 6px var(--p-sb); display: flex; flex-wrap: wrap; justify-content: center; border-top: var(--p-line) solid #fff; }
+  footer .p-text { font-size: 14px; }
+  @media (max-width: 340px) { a.go span { font-size: 13.5px; max-width: 58%; } }
+  /* 가로: 출발선에서 본 다섯 레인 */
+  @media (orientation: landscape) and (max-height: 560px) {
+    body { height: 100dvh; }
+    header { padding-top: 8px; padding-bottom: 8px; align-items: center; grid-template-columns: 1fr auto; } header h1 { font-size: 46px; } header p { display: none; }
+    .p-today { position: absolute; top: 8px; left: calc(var(--p-sl) + 150px); right: calc(var(--p-sr) + 150px); margin: 0; border-radius: 12px; height: 46px; } .p-today a { display: flex; align-items: center; gap: 9px; padding: 0 8px 0 10px; white-space: nowrap; overflow: hidden; } .p-today .dots { display: none; } .p-today small { flex: none; } .p-today b { font-size: 19px; } .p-today a > span { font-size: 16px; overflow: hidden; text-overflow: ellipsis; } .p-today button { min-width: 72px; padding: 0 12px; }
+    ol { grid-auto-flow: column; grid-auto-columns: 1fr; grid-auto-rows: 1fr; border-top: var(--p-line) solid #fff; }
+    li { border: 0; border-left: var(--p-line) solid #fff; overflow: hidden; } li:first-child { border-left: 0; }
+    a.go { justify-content: flex-start; padding: 14px 6px 0 12px; } li:first-child a.go { padding-left: var(--p-sl); }
+    a.go b { font-size: clamp(23px, 3.3vw, 32px); } a.go span { font-size: 14px; }
+    a.go img { height: auto; width: 104%; right: -2%; bottom: 0; }
+    footer { padding: 0 6px max(2px, env(safe-area-inset-bottom)); } footer .p-text { min-height: 36px; font-size: 13px; }
+  }
+  @media (orientation: landscape) and (max-height: 560px) and (max-width: 760px) { .p-today small { display: none; } }
+  @media (orientation: landscape) and (max-height: 350px) { a.go span { display: none; } }
+</style>
+</head>
+<body class="p-page p-blue">
+<header>
+  <div><h1 id="logo">폰동회</h1><p id="slogan"></p></div>
+  <span id="left" class="p-tag" hidden></span>
+</header>
+<section id="today" class="p-today" aria-label="오늘의 종목"></section>
+<ol id="list"></ol>
+<footer><button id="install" class="p-text" hidden>홈 화면에 추가</button><a class="p-text" href="privacy.html">개인정보 안내</a><a class="p-text" href="about.html">앱 정보</a></footer>
+<script type="module">
+  import { GAMES } from './games/list.js';
+  import { BRAND } from './common/brand.js';
+  import { badge } from './common/limit-view.js';
+  import { todayCard } from './common/daily-view.js';
+  import { best } from './common/records.js';
+  import { installButton, registerWorker } from './common/install.js';
+  import { offerOutside } from './common/inapp.js';
+  const $ = id => document.getElementById(id);
+  document.title = $('logo').textContent = BRAND.name; $('slogan').textContent = BRAND.slogan;
+  $('list').innerHTML = GAMES.map((g, i) => `<li id="${g.id}" data-g="${g.id}" style="--i:${GAMES.length - 1 - i}"><a class="go" href="${g.path}"><b>${g.title}</b><span data-desc="${g.desc}"></span><em>${g.who}</em><img src="common/art/${g.id}.svg" alt=""></a></li>`).join('');
+  // 해 본 종목은 설명 대신 내 최고 기록
+  const records = () => document.querySelectorAll('#list li').forEach(li => { const s = li.querySelector('span'), b = best(li.id); s.textContent = b || s.dataset.desc; s.classList.toggle('best', !!b); });
+  records(); addEventListener('pageshow', records); todayCard($('today'), GAMES);
+  // 누른 종목만 다음 화면으로 이어지게 이름을 붙임 (뒤로 왔을 때 남지 않게 다시 지움)
+  const name = (a, on) => { a.querySelector('img').style.viewTransitionName = on ? 'p-art' : ''; a.querySelector('b').style.viewTransitionName = on ? 'p-name' : ''; };
+  addEventListener('click', e => { const a = e.target.closest('a.go'); if (a) { document.querySelectorAll('a.go').forEach(x => name(x, x === a)); } });
+  addEventListener('pageshow', e => { if (e.persisted) document.querySelectorAll('a.go').forEach(x => name(x, false)); });
+  badge($('left')); installButton($('install')); registerWorker(); offerOutside();
+</script>
+</body>
+</html>

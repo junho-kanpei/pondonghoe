@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0fa958">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="../../icons/icon-32.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<title>손칼 베기</title>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="preload" href="../../common/fonts/Taebaek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../common/theme.css">
+<style>@view-transition { navigation: auto; }</style>
+</head>
+<body data-g="slice">
+<div id="stage">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="back"></canvas>
+  <canvas id="world"></canvas>
+</div>
+
+<div id="game" hidden>
+  <div id="flash"></div><div id="floats"></div>
+  <div id="mid" hidden></div>
+  <div class="side" id="s0"><b class="pts">0</b><span class="chain"></span><i class="gauge"><u></u></i></div>
+  <div class="side" id="s1" hidden><b class="pts">0</b><span class="chain"></span><i class="gauge"><u></u></i></div>
+  <div id="timer">60</div>
+  <div id="bossBar" hidden><b>왕택배</b><i><u></u></i></div>
+  <div id="notice"></div>
+  <div id="hint"></div>
+  <button id="btnQuit" class="chip">나가기</button>
+  <div id="pause" hidden><b>잠깐 멈춤</b><span>화면을 누르면 이어서 해요</span></div>
+</div>
+
+<div id="start" class="p-page p-start">
+  <nav><a class="p-text" href="../../index.html">종목 고르기</a></nav>
+  <div class="art"><img src="../../common/art/slice.svg" alt=""></div>
+  <div class="info">
+    <h1 class="p-h1">손칼 베기</h1>
+    <p class="lead">날아오는 택배를 맨손으로 싹둑</p>
+    <ul class="how"><li>휴대폰을 세워 두고 한 걸음 뒤로</li><li>손을 칼처럼 펴고 빠르게 휘두르기</li><li>폭탄과 고양이 상자는 건드리지 않기</li></ul>
+    <div id="blades" role="group" aria-label="칼날 고르기"></div>
+    <div class="p-acts">
+      <button id="btnSolo" class="p-btn">혼자 하기</button>
+      <button id="btnTwo" class="p-btn w">둘이 대결</button>
+      <button id="btnTouch" class="p-text wide">손가락으로 하기 (카메라 없이)</button>
+    </div>
+    <p class="tip"><span id="record"></span>팔이 닿지 않게 옆 사람과 물건을 치워요.</p>
+  </div>
+</div>
+
+<div id="wait" class="p-page p-wait" hidden>
+  <img class="art" src="../../common/art/slice.svg" alt="">
+  <h2 id="waitTitle"></h2>
+  <p id="waitText"></p>
+  <div class="row"><button id="btnRetry" class="p-btn" hidden>다시 시도</button><button id="btnFinger" class="p-btn w" hidden>손가락으로 하기</button><button id="btnCancel" class="p-btn w">처음으로</button></div>
+</div>
+
+<div id="over" hidden>
+  <div class="sheet p-page p-blue p-over">
+    <div id="paper"></div>
+    <div class="p-acts">
+      <p id="overNext" class="next"></p>
+      <button id="btnAgain" class="p-btn y">한 판 더</button>
+      <button id="btnSend" class="p-btn w">상장 보내기</button>
+      <button id="btnHome" class="p-btn">처음으로</button>
+      <p id="sendText" class="say" role="status"></p>
+    </div>
+  </div>
+</div>
+
+<button id="mute" class="chip" aria-pressed="false">소리 켜짐</button>
+<script type="module" src="slice.js"></script>
+</body>
+</html>

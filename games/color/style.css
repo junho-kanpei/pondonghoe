@@ -1,0 +1,116 @@
+html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; position: fixed; inset: 0; }
+#stage { position: fixed; inset: 0; will-change: transform; background: #000; }
+#video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#game { position: fixed; inset: 0; touch-action: none; font-family: var(--big); line-height: 1; --c: #fff; --slab: calc(var(--st) + 92px); }
+#game > :not(button) { pointer-events: none; }
+#flash { position: absolute; inset: 0; opacity: 0; }
+#flash.white { background: #fff; animation: flash .28s ease-out; }
+#flash.lost { background: rgba(255,30,20,.75); animation: flash .5s ease-out; }
+#flash.wrong { box-shadow: inset 0 0 0 40px rgba(20,22,28,.85); animation: flash .35s ease-out; }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+
+/* 미션 색판: 처음엔 화면을 다 덮었다가 위로 올라감 */
+#slab { position: absolute; left: 0; right: 0; top: 0; height: var(--slab); display: flex; font-size: min(15vw, 58px); transition: height .26s cubic-bezier(.3,0,.1,1), font-size .26s cubic-bezier(.3,0,.1,1); overflow: hidden; z-index: 2; }
+#slab.flood { height: 100%; font-size: min(23vw, 24vh); transition: none; }
+#slab span { flex: 1 1 0; min-width: 0; display: grid; place-content: center; text-align: center; padding: var(--st) 14px 0; position: relative; white-space: nowrap; }
+#slab.two { font-size: min(11vw, 44px); } #slab.two.flood { flex-direction: column; font-size: min(20vw, 18vh); }
+#slab.three { font-size: min(7.6vw, 32px); } #slab.three.flood { flex-direction: column; font-size: min(16vw, 13vh); }
+#slab.long { font-size: min(10vw, 42px); } #slab.long.flood { font-size: min(15vw, 18vh); }
+#slab.two.flood span, #slab.three.flood span { padding-top: 0; }
+#slab.flood span { animation: bang .32s cubic-bezier(.2,1.6,.4,1); }
+@keyframes bang { from { transform: scale(1.25); } }
+#slab small { display: block; font-size: 17px; line-height: 1.1; margin-top: 7px; opacity: .85; white-space: normal; }
+#slab.flood small { font-size: 23px; margin-top: 16px; }
+#slab .done { opacity: .3; }
+#slab .no { isolation: isolate; }
+#slab .no::after { z-index: -1; content: ''; position: absolute; left: 12%; right: 12%; top: calc(50% + var(--st) / 2); height: 5px; margin-top: -2px; background: var(--ink); box-shadow: 0 0 0 2px #fff; transform: rotate(-24deg); }
+#slab.flood .no::after { top: 50%; }
+
+/* 남은 시간: 화면 테두리가 줄어듦 (뛰어다녀도 곁눈으로 보이게) */
+#edge { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; }
+#edge rect { x: 5px; y: 5px; width: calc(100% - 10px); height: calc(100% - 10px); fill: none; stroke-width: 10px; }
+#edge .e0 { stroke: rgba(20,22,28,.7); stroke-width: 17px; }
+#edge .e1 { stroke: #fff; stroke-dasharray: 100 100; }
+#edge.hurry .e1 { stroke: var(--red); animation: blink .3s infinite alternate; }
+@keyframes blink { to { stroke-width: 17px; } }
+
+/* 가운데 동그라미 */
+#lens { position: absolute; left: 50%; top: 50%; width: 46vmin; height: 46vmin; margin: -23vmin; transition: width .2s, height .2s, margin .2s; }
+#lens.wide { width: 86vmin; height: 86vmin; margin: -43vmin; }
+#lens svg { width: 100%; height: 100%; overflow: visible; fill: none; transform: rotate(-90deg); }
+#lens .l0 { stroke: rgba(255,255,255,.75); stroke-width: 1.6; filter: drop-shadow(0 0 1px #000); }
+#lens .l1 { stroke: var(--c); stroke-width: 6; stroke-dasharray: 0 100; transition: stroke-dasharray .1s linear; filter: drop-shadow(0 0 1.2px #000); }
+#lens.ok .l0 { stroke: #fff; stroke-width: 12; } #lens.ok .l1 { stroke-width: 7; }
+#lens.ok { animation: ready .32s infinite alternate; }
+@keyframes ready { to { transform: scale(1.05); } }
+#hint { position: absolute; left: 0; right: 0; top: calc(50% + 27vmin); text-align: center; font-size: 25px; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
+.wide ~ #hint { top: calc(50% + 46vmin); }
+
+/* 상태 */
+#hud { position: absolute; left: calc(var(--sl) + 4px); right: calc(var(--sr) + 4px); top: calc(var(--slab) + 14px); display: flex; justify-content: space-between; align-items: flex-start; }
+#lives { display: flex; gap: 5px; }
+#lives svg { width: 30px; height: 30px; fill: var(--red); stroke: var(--ink); stroke-width: 9; paint-order: stroke; stroke-linejoin: round; }
+#lives .off { fill: rgba(20,22,28,.6); } #lives .lose { animation: lose .7s; }
+@keyframes lose { 0%, 40% { fill: #fff; transform: scale(1.7); } }
+#points { text-align: right; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
+#score { display: block; font-size: 42px; font-variant-numeric: tabular-nums; } #score.up { animation: up .22s; }
+@keyframes up { 40% { transform: scale(1.25); color: var(--yellow); } }
+#combo { display: block; margin-top: 7px; font-size: 24px; color: var(--yellow); }
+#duelBar { display: grid; gap: 7px; font-size: 21px; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
+#duelBar span { display: grid; grid-template-columns: 2.1em auto; align-items: center; }
+.pips { display: flex; gap: 5px; } .pips u { width: 20px; height: 13px; border-radius: 3px; background: rgba(20,22,28,.65); box-shadow: 0 0 0 2px var(--ink); } .pips u.on { background: var(--yellow); }
+#drops { position: absolute; left: 0; right: 0; top: calc(var(--slab) + 74px); display: flex; justify-content: center; gap: 1.6vw; }
+.drop { width: min(9.6vw, 44px); aspect-ratio: 1 / 1.2; overflow: visible; fill: var(--d); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+.drop.off { fill: rgba(20,22,28,.55); stroke: var(--d); }
+.drop.pop { animation: bang .3s cubic-bezier(.2,1.8,.4,1); }
+
+#notice { position: absolute; left: 0; right: 0; top: 25%; text-align: center; font-size: min(12vw, 52px); -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; z-index: 6; }
+#notice.pop { animation: notice .28s cubic-bezier(.2,1.6,.4,1); }
+#notice.count { top: 36%; font-size: 150px; color: var(--yellow); -webkit-text-stroke-width: 16px; }
+@keyframes notice { from { transform: scale(1.7); opacity: 0; } }
+.float { position: absolute; left: calc(50% + var(--dx)); top: 40%; font-size: 40px; color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; white-space: nowrap; animation: pop .95s cubic-bezier(.2,.9,.3,1) forwards; }
+.float.bad { color: #ff8d7a; }
+@keyframes pop { 0% { transform: translate(-50%, 10px) scale(.3); } 14% { transform: translate(-50%, -14px) scale(1.25); } 26% { transform: translate(-50%, -18px) scale(1); } 70% { opacity: 1; } 100% { transform: translate(-50%, -88px) scale(.92); opacity: 0; } }
+
+/* 찍힌 사진: 색 견본 카드처럼 */
+#snap { position: absolute; left: 50%; top: 55%; width: min(62vw, 31vh); background: #fff; color: var(--ink); padding: 9px 9px 12px; border-radius: 6px; box-shadow: 0 10px 0 rgba(20,22,28,.5); z-index: 4; animation: snap .24s cubic-bezier(.2,1.5,.4,1) both; }
+#snap canvas { display: block; width: 100%; border-radius: 2px; }
+#snap b { display: block; font-size: 34px; margin: 11px 2px 4px; } #snap span { font-size: 21px; margin: 0 2px; }
+#snap.great { background: var(--c); color: var(--k); }
+@keyframes snap { from { transform: translate(-50%, -50%) scale(1.35) rotate(5deg); opacity: 0; } to { transform: translate(-50%, -50%) rotate(-3deg); } }
+
+/* 단추 */
+#shutter, #btnQuit, #btnPass, #btnTorch { position: absolute; border: 0; background: none; touch-action: none; font: 800 19px/1 var(--big); color: #fff; z-index: 1; }
+#shutter { left: 50%; bottom: calc(var(--sb) + 14px); width: 116px; height: 116px; margin-left: -58px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px var(--ink); padding: 9px; }
+#shutter i { display: block; height: 100%; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 4px var(--ink); }
+#shutter:active { transform: scale(.92); } #shutter.lock { opacity: .4; }
+#btnQuit, #btnPass { bottom: calc(var(--sb) + 40px); min-width: 78px; height: 64px; border-radius: 14px; background: rgba(20,22,28,.72); }
+#btnQuit { left: calc(var(--sl) + 4px); } #btnPass { right: calc(var(--sr) + 4px); padding: 0 12px; } #btnPass b { display: block; margin-top: 6px; font-size: 21px; color: var(--yellow); }
+#btnPass b.both { font-size: 14px; margin-top: 8px; }
+@media (max-width: 400px) { #shutter { width: 104px; height: 104px; margin-left: -52px; } }
+#btnPass:disabled { opacity: .4; }
+#btnTorch { right: calc(var(--sr) + 4px); bottom: calc(var(--sb) + 116px); height: 48px; padding: 0 14px; border-radius: 14px; background: var(--yellow); color: var(--ink); }
+
+/* 창: 시작·기다림·결과 모양은 common/theme.css */
+#book { display: flex; gap: min(8px, 2vw); } #book .drop { width: 30px; flex: 0 1 30px; min-width: 0; } #book .off { fill: rgb(255 255 255 / .45); }
+.p-start #bookText { text-align: left; margin: 4px 0 8px; font-weight: 600; }
+#over { --rest: 730px; }
+@media (orientation: landscape) and (max-height: 560px) { #book .drop { width: 22px; flex-basis: 22px; } .p-start #bookText { margin: 0 0 4px; } .p-start .tip { margin-top: 0; } .p-start .how { grid-template-columns: 1fr 1fr; gap: 0 12px; } }
+@media (orientation: landscape) and (max-height: 350px) { .p-start #bookText, .p-start .how, .p-start #btnVoice { display: none; } #book { margin: 8px 0; } }
+#album { display: grid; gap: 12px; justify-items: center; width: min(100%, 560px); margin: 10px auto 0; text-align: center; grid-column: 1 / -1; } #album .tip { font-size: 14px; } #album .p-acts { width: 100%; position: static; } #album .p-acts:has(#btnShare[hidden]) #btnSave { grid-column: 1 / -1; }
+#over .pic.set { background: #fff; }
+#photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+#photos button { border: 0; padding: 5px 5px 8px; border-radius: 5px; background: #fff; color: var(--ink); text-align: left; font: 800 17px/1.15 var(--big); }
+#photos canvas { width: 100%; display: block; margin-bottom: 6px; border-radius: 2px; }
+#photos i { display: block; height: 11px; border-radius: 2px; margin-bottom: 5px; }
+#photos .off { opacity: .28; }
+@media (orientation: landscape) {
+  #game { --slab: calc(var(--st) + 58px); }
+  #slab, #slab.long { font-size: 36px; } #slab.two { font-size: 32px; } #slab.three { font-size: 27px; } #slab:not(.flood) small { display: none; }
+  #slab.two.flood, #slab.three.flood { flex-direction: row; font-size: 9vw; }
+  #hint { top: auto; bottom: calc(var(--sb) + 14px); } #lens { margin-top: -18vmin; } #lens.wide { width: 66vmin; height: 66vmin; margin: -28vmin -33vmin; }
+  #shutter { left: auto; right: calc(var(--sr) + 12px); bottom: 50%; margin: 0 0 -78px; }
+  #btnPass { bottom: calc(var(--sb) + 8px); right: calc(var(--sr) + 30px); height: 56px; } #btnTorch { right: calc(var(--sr) + 130px); bottom: calc(var(--sb) + 8px); }
+  #btnQuit { bottom: calc(var(--sb) + 8px); }
+  #snap { width: 33vh; } #photos { grid-template-columns: repeat(5, 1fr); }
+}

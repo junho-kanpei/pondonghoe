@@ -1,0 +1,57 @@
+:root { --deep: #0b5f35; --green: #0fa958; --line: #14161c; --tape: #ffd21e; --hot: #f0402c; }
+html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; position: fixed; inset: 0; background: var(--green); color: #fff; }
+#stage { position: fixed; inset: 0; background: var(--deep); will-change: transform; }
+#video, #back, #world { position: absolute; inset: 0; width: 100%; height: 100%; }
+#video { object-fit: cover; transform: scaleX(-1); } /* 거울처럼 */
+.finger #video { display: none; } body:not(.finger) #back { display: none; }
+#game { position: fixed; inset: 0; touch-action: none; font-family: var(--big); }
+#game > :not(button) { pointer-events: none; }
+#flash { position: absolute; inset: 0; opacity: 0; }
+#flash.boom { background: #fff; animation: fade .55s ease-out; } #flash.cat { background: rgba(255,74,45,.6); animation: fade .4s ease-out; }
+#flash.fever { background: rgba(255,210,30,.75); animation: fade .6s ease-out; } #flash.win { background: rgba(255,255,255,.9); animation: fade .7s ease-out; }
+@keyframes fade { from { opacity: 1; } to { opacity: 0; } }
+#mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 8px; margin-left: -4px; background: repeating-linear-gradient(0deg, var(--tape) 0 26px, var(--line) 26px 40px); }
+
+.side { position: absolute; top: calc(var(--st) + 6px); left: var(--sl); display: grid; justify-items: start; gap: 5px; line-height: 1; -webkit-text-stroke: 7px var(--line); paint-order: stroke fill; }
+#s1 { left: auto; right: var(--sr); justify-items: end; }
+.pts { font-size: clamp(46px, 13vmin, 76px); font-variant-numeric: tabular-nums; } .pts.pop { animation: pts .16s; } @keyframes pts { 40% { transform: scale(1.16); } }
+.chain { font-size: 25px; min-height: 25px; color: var(--tape); }
+.gauge { display: block; width: min(34vw, 170px); height: 16px; border: 4px solid var(--line); border-radius: 9px; background: rgba(20,22,28,.55); overflow: hidden; }
+.gauge u { display: block; height: 100%; width: 100%; background: var(--tape); transform: scaleX(0); transform-origin: left; transition: transform .12s; } #s1 .gauge u { transform-origin: right; }
+.side.fever .gauge u { background: var(--hot); } .side.stun { opacity: .45; }
+#timer { position: absolute; top: calc(var(--st) + 4px); left: 0; right: 0; text-align: center; font-size: clamp(54px, 15vmin, 88px); line-height: 1; -webkit-text-stroke: 9px var(--line); paint-order: stroke fill; font-variant-numeric: tabular-nums; }
+#timer.hurry { color: var(--tape); animation: beat 1s infinite; } @keyframes beat { 0% { transform: scale(1.14); } 40% { transform: scale(1); } }
+#bossBar { position: absolute; top: calc(var(--st) + clamp(66px, 17vmin, 100px)); left: 50%; width: min(56vw, 440px); transform: translateX(-50%); text-align: center; font-size: 26px; line-height: 1; -webkit-text-stroke: 6px var(--line); paint-order: stroke fill; }
+#bossBar b { font-weight: 800; } #bossBar i { display: block; height: 20px; margin-top: 3px; border: 4px solid var(--line); border-radius: 10px; background: rgba(20,22,28,.55); overflow: hidden; } #bossBar u { display: block; height: 100%; background: var(--hot); transform-origin: left; transition: transform .1s; }
+.chip { border: 0; border-radius: 999px; background: rgba(20,22,28,.82); color: #fff; font: 700 14px/1 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; padding: 0 14px; height: 40px; }
+#mute { position: fixed; z-index: 9; right: var(--sr); top: calc(var(--st) + 2px); } .ingame #mute { top: auto; bottom: var(--sb); }
+#btnQuit { position: absolute; left: var(--sl); bottom: var(--sb); } #btnQuit.sure { background: var(--hot); color: var(--line); }
+#notice { white-space: pre-line; position: absolute; left: 12px; right: 12px; top: 27%; text-align: center; font-size: clamp(46px, 14vmin, 84px); line-height: 1.02; -webkit-text-stroke: 11px var(--line); paint-order: stroke fill; }
+#notice.pop { animation: notice .28s cubic-bezier(.2,1.6,.4,1); } #notice.hot { color: var(--tape); } @keyframes notice { from { transform: scale(1.7); opacity: 0; } }
+#hint { position: absolute; left: 16px; right: 16px; bottom: calc(var(--sb) + 52px); text-align: center; font-size: clamp(24px, 6.4vmin, 38px); line-height: 1.15; -webkit-text-stroke: 7px var(--line); paint-order: stroke fill; }
+#pause { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 8px; background: rgba(20,22,28,.86); font-size: 21px; } #pause b { font-size: 54px; line-height: 1; }
+
+/* 창: 시작·기다림·결과 모양은 common/theme.css */
+#blades { display: flex; gap: 6px; margin-bottom: 10px; } #blades button { flex: 1 1 0; min-width: 0; min-height: 54px; border: 3px solid transparent; border-radius: 12px; background: rgb(255 255 255 / .45); font-size: 12px; font-weight: 700; padding: 5px 2px; line-height: 1.2; color: var(--p-ink); } #blades button[aria-pressed=true] { background: #fff; border-color: var(--p-ink); }
+#blades i { display: block; height: 9px; margin: 4px 8px 7px; border-radius: 9px 2px; transform: rotate(-12deg); box-shadow: 0 0 0 1.5px var(--p-ink); } #blades button:disabled i { opacity: .3; }
+/* 결과: 종이 옆에 "한 판 더" 상자가 떠 있을 자리를 남김 (휴대폰에서 떨어져 서서 손으로 벨 수 있게) */
+#over { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+#over .sheet { position: relative; inset: auto; pointer-events: auto; max-height: 80%; flex: none; display: grid; grid-template-rows: auto auto; gap: 10px; padding-top: 12px; animation: sheet .3s ease-out; } @keyframes sheet { from { transform: translateY(100%); } }
+#over .lie .p-award { grid-template-columns: 96px minmax(0, 1fr); column-gap: 10px; padding: 24px 24px 18px; } #over .lie .p-award .pic { width: 96px; height: 96px; } #over .lie .p-award .p-num.long { font-size: 32px; } @media (max-width: 350px) { #over .lie .p-award { padding: 22px 20px 16px; grid-template-columns: 78px minmax(0, 1fr); } #over .lie .p-award .pic { width: 78px; height: 78px; } #over .lie .p-award .p-num.long { font-size: 27px; } #over .lie .p-award .p-num { font-size: 31px; } } #over .lie .p-stamp { left: 26px; width: 60px; height: 60px; }
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .chain { font-size: 21px; min-height: 21px; } #notice { top: 30%; } #bossBar { width: 30vw; font-size: 21px; } #bossBar i { height: 16px; margin-top: 0; }
+  #hint { font-size: 22px; bottom: calc(var(--sb) + 8px); left: calc(max(var(--sl), var(--sr)) + 104px); right: calc(max(var(--sl), var(--sr)) + 104px); }
+  #blades { margin-bottom: 7px; } #blades button { min-height: 44px; padding: 2px; } #blades i { margin: 2px 8px 5px; height: 7px; }
+  #over { align-items: flex-end; } #over .sheet { width: 66%; height: 100%; max-height: none; align-content: safe center; grid-template: auto auto / minmax(0, 1fr); padding-left: 16px; } #over .sign { display: none; } #over .lie .p-award { padding: 22px 26px 18px; } #over .p-acts { grid-template-columns: 1.3fr 1fr 1fr; } #over .p-acts .y { grid-column: auto; min-height: 50px; font-size: 21px; } @keyframes sheet { from { transform: translateX(100%); } }
+}
+/* 세로: 점수가 커져도 시간·왕택배 막대와 안 겹치게 */
+@media (orientation: portrait) {
+  .game1 #timer { text-align: right; padding-right: var(--sr); } #bossBar { top: calc(var(--st) + clamp(108px, 30vmin, 150px)); }
+  .game2 .pts { font-size: clamp(34px, 9.5vmin, 60px); } .game2 .chain { font-size: 18px; min-height: 18px; } .game2 #timer { top: calc(var(--st) + clamp(76px, 20vmin, 130px)); }
+  .game2 #bossBar { top: calc(var(--st) + clamp(136px, 37vmin, 226px)); }
+}
+@media (max-height: 600px) and (orientation: portrait) { #blades { margin-bottom: 6px; } #blades button { min-height: 40px; padding: 1px; font-size: 11px; } #blades i { margin: 2px 6px 4px; height: 6px; } }
+@media (orientation: landscape) and (max-height: 350px) { #over .stat, #over .next { display: none; } #over .sheet { gap: 6px; padding-top: 8px; } #over .lie .p-award { padding: 20px 26px 24px; } #over .p-acts .y { min-height: 44px; } #blades { margin-bottom: 4px; } #blades button { min-height: 36px; font-size: 11px; } }
+@media (prefers-reduced-motion: reduce) { #timer.hurry, #over .sheet { animation: none; } }
+body:not(.ingame) #mute { background: none; color: var(--p-ink); font: 600 16px/1 var(--p-body); text-decoration: underline; text-underline-offset: 4px; right: calc(var(--p-sr) - 14px); top: var(--p-st); height: 44px; }

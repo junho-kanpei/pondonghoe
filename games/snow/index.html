@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#bfe3ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="../../icons/icon-32.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<title>눈싸움</title>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="preload" href="../../common/fonts/Taebaek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../common/theme.css">
+<style>@view-transition { navigation: auto; }</style>
+</head>
+<body data-g="snow">
+<div id="stage">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="world"></canvas>
+  <canvas id="stuck"></canvas>
+</div>
+
+<div id="game" hidden>
+  <div id="flash"></div>
+  <div id="wall" hidden></div>
+  <div id="aim"></div>
+  <div id="floats"></div>
+  <div class="who me"><div class="man" id="myMan"></div><span><b id="myName">나</b><small id="mySnow">눈 0</small></span></div>
+  <div class="who foe" id="foe"><div class="man" id="foeMan"></div><span><b>친구</b><small id="foeSnow">눈 0</small></span></div>
+  <div id="score" hidden><b id="scoreNow">0</b><small id="scoreSub"></small></div>
+  <div id="timer">60</div>
+  <div id="arrowL" class="arrow" hidden></div><div id="arrowR" class="arrow" hidden></div>
+  <div id="notice"></div>
+  <div id="hint"></div>
+  <button id="shield" aria-label="눈벽으로 막기"></button>
+  <div id="hand"><div id="mitten"></div><canvas id="ball" width="200" height="200"></canvas><div id="stock"></div></div>
+  <button id="btnQuit" class="chip">나가기</button>
+  <div id="pause" hidden><b>잠깐 멈춤</b><span>화면을 누르면 이어서 해요</span></div>
+</div>
+
+<div id="start" class="p-page p-start">
+  <nav><a class="p-text" href="../../index.html">종목 고르기</a></nav>
+  <div class="art"><img src="../../common/art/snow.svg" alt=""></div>
+  <div class="info">
+    <h1 class="p-h1">눈싸움</h1>
+    <p class="lead">친구를 눈사람으로 만들면 승리</p>
+    <ul class="how"><li>꾹 눌러 뭉치고 위로 튕겨 던지기</li><li>날아오면 진짜로 몸을 숙이기</li><li>바닥을 비추면 눈이 다시 차요</li></ul>
+    <div class="p-acts">
+      <button id="btnHost" class="p-btn wide">방 만들기</button>
+      <input id="code" class="p-field" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="방 번호" aria-label="방 번호 4자리" autocomplete="off">
+      <button id="btnJoin" class="p-btn w">들어가기</button>
+      <button id="btnSolo" class="p-btn w wide">혼자: 눈사람 소동</button>
+      <button id="btnPerson" class="p-text wide">폰 하나로 앞사람 맞히기</button>
+    </div>
+    <p class="tip"><span id="record"></span>바닥을 치우고, 부딪히지 않게 조심해요.</p>
+  </div>
+</div>
+
+<div id="wait" class="p-page p-wait" hidden>
+  <img class="art" src="../../common/art/snow.svg" alt="">
+  <h2 id="waitTitle"></h2>
+  <div id="roomCode" hidden></div>
+  <p id="waitText"></p>
+  <p id="waitLoad" class="load"></p>
+  <div class="row"><button id="btnRetry" class="p-btn" hidden>다시 시도</button><button id="btnCancel" class="p-btn w">처음으로</button></div>
+  <button id="btnPen" class="p-text" hidden></button>
+</div>
+
+<div id="over" class="p-page p-blue p-over" hidden>
+  <div id="count3"></div>
+  <div id="paper"></div>
+  <div class="p-acts">
+    <p id="overNext" class="next"></p>
+    <button id="btnAgain" class="p-btn y">한 판 더</button>
+    <button id="btnSend" class="p-btn w">상장 보내기</button>
+    <button id="btnHome" class="p-btn">처음으로</button>
+    <div class="photoRow"><button id="btnPhoto" class="p-text" hidden>기념사진 찍어 상장에 붙이기</button><button id="btnSave" class="p-text" hidden>사진만 저장</button></div>
+    <button id="btnPen2" class="p-text" hidden></button>
+    <p id="sendText" class="say" role="status"></p>
+  </div>
+</div>
+
+<button id="mute" class="chip" aria-pressed="false">소리 켜짐</button>
+<script type="module" src="snow.js"></script>
+</body>
+</html>

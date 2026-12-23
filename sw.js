@@ -1,6 +1,6 @@
 // 인터넷이 있으면 늘 새 파일, 없으면 저장해 둔 파일. 게임은 한 번 열면 저장됨.
 // 반성문 글꼴(Hippie, 0.7MB)은 처음 졌을 때 받아서 저장됨. icons·fonts 파일이나 SHELL 목록을 바꾸면 VERSION 을, common/vendor(큰 파일) 를 바꾸면 LIBS 숫자를 올림 (저장본을 먼저 쓰므로)
-const VERSION = 7;
+const VERSION = 8;
 const FILES = `camgame-files-${VERSION}`, LIBS = 'camgame-libs-1';
 const SHELL = [
   'index.html', 'privacy.html', 'about.html', 'manifest.webmanifest', 'games/list.js',

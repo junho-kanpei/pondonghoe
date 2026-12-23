@@ -22,12 +22,14 @@
 <main id="setup" class="screen" hidden>
   <nav><a class="p-text" href="../../index.html">종목 고르기</a></nav>
   <header><div><h1 class="p-h1">모임 대회</h1><p class="lead">휴대폰 하나를 돌려 가며 3종목.<br>꼴찌는 벌칙!</p></div><img src="../../common/art/party.svg" alt=""></header>
-  <section><h2 id="qWho">몇 명이에요?</h2>
+  <section class="who"><h2 id="qWho">몇 명이에요?</h2>
     <div class="p-seg" id="count" role="radiogroup" aria-labelledby="qWho"></div>
     <div id="names"></div></section>
-  <section><h2 id="qWhat">종목 3개</h2><p id="pickSay" class="say" role="status"></p>
+  <div class="pick">
+  <section class="what"><h2 id="qWhat">종목 3개</h2><p id="pickSay" class="say" role="status"></p>
     <div id="events" role="group" aria-labelledby="qWhat"></div></section>
   <div class="acts"><button id="btnStart" class="p-btn y go">대회 시작</button><p class="tip" id="startSay"></p></div>
+  </div>
 </main>
 
 <main id="mid" class="screen" hidden>

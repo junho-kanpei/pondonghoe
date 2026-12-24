@@ -12,6 +12,7 @@ import { FREE } from '../games/duel/logic.js';
 import { TABLE } from '../games/table.js';
 import { nextGame } from '../games/list.js';
 import { favs, played, toggleFav } from './records.js';
+import { courseAt, courseDone, courseLink } from './course.js';
 
 const $ = id => document.getElementById(id), menu = new URL('../index.html', import.meta.url).href;
 export const MAX_NAME = 6, MOST = 8;
@@ -90,12 +91,16 @@ class Table {
       const s = make('div', 'p-seg'); s.setAttribute('role', 'radiogroup'); s.setAttribute('aria-label', name);
       list.forEach(([v, t]) => { const b = make('button', '', String(t)); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(v === now)); b.onclick = () => { pick(v); sfx.pick(); this.drawAsk(); $('ask').querySelector(`[aria-label="${name}"] [aria-checked=true]`)?.focus(); }; s.append(b); }); box.append(s);
     };
-    if (I.ask !== 'none') {
+    // 모임 코스(common/course.js)의 차례이면 인원·이름은 코스에서 정한 그대로
+    const co = this.co = courseAt(I.id), back = co ? null : courseLink();
+    if (co || back) { const a = make('a', 'p-text co-line', co ? `모임 코스 ${co.index + 1}/${co.total} · ${co.players.join(', ')}` : `${back.small} · ${back.title}`); a.href = (co || back).href; box.append(a); }
+    if (co) this.size = co.players.length;
+    else if (I.ask !== 'none') {
       const [lo, hi] = I.people; this.size = Math.min(hi, Math.max(lo, c.count));
       seg('인원', Array.from({ length: hi - lo + 1 }, (_, i) => [lo + i, `${lo + i}명`]), this.size, v => saveCrew({ count: v }));
     }
     for (const o of this.options) seg(o.label, o.list, this.opt[o.key], v => { this.opt[o.key] = v; try { localStorage.setItem(`opt_${I.id}_${o.key}`, v); } catch { /* 저장 막힘 */ } });
-    if (I.ask === 'names') {
+    if (I.ask === 'names' && !co) {
       const own = c.names.slice(0, this.size).filter(Boolean), b = make('button', `p-text names${own.length ? '' : ' none'}`, own.length ? `이름: ${playerNames(c.names, this.size).join(', ')}` : '이름 적기 (안 적어도 돼요)');
       b.type = 'button'; b.onclick = () => this.askNames(); box.append(b);
     }
@@ -116,7 +121,7 @@ class Table {
     unlockAudio(); const I = this.info;
     if (!canTable(I.id) || !beginTable(I.id)) { const on = openGames(); return void showEmpty({ result: again, menu, open: TABLE.filter(g => on.includes(g.id)).map(g => ({ title: g.title, href: new URL(`../${g.path}`, import.meta.url).href })) }); }
     markSeen(I.id); played(I.id);
-    const c = crew(); this.players = I.ask === 'none' ? [] : playerNames(c.names, this.size);
+    const c = crew(), co = this.co = courseAt(I.id); this.players = I.ask === 'none' ? [] : co ? [...co.players] : playerNames(c.names, this.size);
     if (Date.now() - c.at > 3 * 36e5) saveCrew({ hits: {}, run: {}, at: Date.now() }); // 모임이 바뀌면 걸린 횟수는 새로
     this.stop(); this.calm(); this.label(''); this.stage.className = ''; this.stage.replaceChildren(); this.show('game'); this.awake();
     const turn = this.turn; let r = null;
@@ -163,6 +168,7 @@ class Table {
       const run = {}; for (const i of ids) { const p = this.players[i]; c.hits[p] = (c.hits[p] || 0) + 1; run[p] = (c.run[p] || 0) + 1; if (run[p] > 1) streak ||= `${p}, 벌써 ${run[p]}연속! `; }
       saveCrew({ hits: c.hits, run, at: Date.now() });
     }
+    if (this.co) { courseDone(this.info.id, { who, rows, title }, this.players); this.co = null; } // 코스 점수는 첫 판만
     this.caught = name; $('end').classList.toggle('plain', !rows.length); $('end').classList.toggle('long', !!rows.length && title.split(' ').some(w => [...w].length > 4)); $('endTitle').textContent = title; $('endWho').textContent = name; $('endWho').hidden = !name; $('endSay').textContent = say; $('endSay').hidden = !say;
     $('endArt').src = new URL(`./art/${name ? 'lose' : 'party'}.svg`, import.meta.url).href;
     $('endRows').replaceChildren(...rows.map(([l, n, r, bad]) => make('li', bad ? 'bad' : '', make('i', '', l), make('b', '', n), make('span', '', r)))); $('endRows').hidden = !rows.length;
@@ -184,6 +190,9 @@ class Table {
   }
   // 다음 게임 하나를 바로 권함: 인원에 맞고 아직 안 한 것. 무료 판이 없으면 켜 둔 것 중에서만
   drawNext() {
+    const co = courseLink(), end = $('end'), acts = end.querySelector('.acts'), pair = end.querySelector('.pair'); end.classList.toggle('co', !!co);
+    // 코스 중: 큰 단추가 "점수 보고 다음 게임", 한 판 더는 연습
+    if (co) { const a = $('btnNext'), again = $('btnAgain'); acts.prepend(a); pair.append(again); again.className = 'p-btn w'; again.textContent = '연습 한 판'; a.className = 'p-btn y next-game'; a.hidden = false; a.href = $('wheelNext').href = co.href; a.firstChild.textContent = co.small; a.lastChild.textContent = co.title; $('wheelNext').textContent = co.title; a.style.setProperty('--next', 'var(--p-yellow)'); this.next = { id: 'course', href: co.href }; return; }
     const g = this.next = nextGame(TABLE, this.info.id, this.count || crew().count, { seen: seenGames(), can: canTable }), a = $('btnNext'), w = $('wheelNext'); a.hidden = !g; if (!g) return;
     a.href = w.href = new URL(`../${g.path}`, import.meta.url).href; a.lastChild.textContent = g.title; w.textContent = `다음 게임: ${g.title}`; a.style.setProperty('--next', `var(--p-${g.color})`);
   }
@@ -198,7 +207,7 @@ class Table {
       if (this.spinning) return; this.spinning = true; const list = this.pens(), k = Math.floor(Math.random() * list.length); $('btnSpin').disabled = true; $('btnPen').hidden = $('btnBack').hidden = true;
       await spin($('wheel'), list, k, { onTick: sfx.tick, ms: 3400, turns: 4 }); this.spinning = false;
       $('penalty').textContent = list[k] === FREE ? '이번엔 면제!' : list[k]; $('penalty').className = 'pop'; sfx.land(); vibrate([60, 40, 120]);
-      $('btnSpin').textContent = '한 판 더'; $('btnSpin').disabled = false; $('wheelNext').hidden = !this.next; this.guard($('btnSpin'), 450); $('btnSpin').onclick = () => this.play(true); // 돌리던 손이 벌칙을 넘겨 버리지 않게
+      const co = this.next?.id === 'course'; $('btnSpin').textContent = co ? '코스 이어 가기' : '한 판 더'; $('btnSpin').disabled = false; $('wheelNext').hidden = !this.next || co; this.guard($('btnSpin'), 450); $('btnSpin').onclick = () => (co ? location.assign(this.next.href) : this.play(true)); // 돌리던 손이 벌칙을 넘겨 버리지 않게
     };
   }
 }

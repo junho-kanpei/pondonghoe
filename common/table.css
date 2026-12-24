@@ -70,3 +70,7 @@ body.tb { overflow: hidden; }
 #endHits .streak { flex: 1 1 100%; color: var(--p-yellow); font-size: 19px; white-space: normal; } #endHits .chip { padding: 4px 9px 6px; border-radius: 99px; background: rgb(255 255 255 / .2); } #endHits .chip.top { background: #fff; color: var(--p-ink); } #endHits .chip.top::before { content: "벌칙왕 "; color: var(--p-red); }
 /* 가로 화면: 찜 단추는 하트만, 왼쪽 "게임 고르기" 옆으로 (가운데·오른쪽에 두면 제목과 겹침) */
 @media (orientation: landscape) and (max-height: 560px) { .tb #btnFav { margin: 0 auto 0 2px; min-width: 44px; justify-content: center; text-decoration: none; font-size: 22px; padding-inline: 6px; } .tb #btnFav span { display: none; } }
+/* 모임 코스 중(common/course.js): 처음 화면의 코스 줄, 결과 화면의 큰 단추가 "점수 보고 다음 게임" */
+.tb #ask .co-line { display: block; width: 100%; min-height: 44px; margin: 0 0 6px; padding: 5px 10px 8px; border-radius: 12px; background: var(--p-ink); color: #fff; text-decoration: none; font: 800 18px/1.7 var(--p-label); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#end.co .next-game.y { gap: 3px; box-shadow: inset 0 -5px 0 #d99c00; } #end.co .next-game small { font-size: 15px; } #end.co .next-game b { font: 800 25px/1 var(--p-label); letter-spacing: 0; }
+@media (orientation: landscape) and (max-height: 560px) { .tb #ask .co-line { min-height: 40px; margin-bottom: 4px; padding: 2px 8px 5px; font-size: 17px; } #end.co .next-game b { font-size: 22px; } #end.co .next-game small { font-size: 13.5px; } }

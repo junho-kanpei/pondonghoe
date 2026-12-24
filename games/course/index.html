@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2340f0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="../../icons/icon-32.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<title>모임 코스</title>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="preload" href="../../common/fonts/Taebaek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/theme.css">
+<link rel="stylesheet" href="../../common/limit.css">
+<link rel="stylesheet" href="style.css">
+<style>@view-transition { navigation: auto; }</style>
+</head>
+<body class="p-page p-blue">
+<!-- 1. 코스 짜기 -->
+<main id="setup" class="screen" hidden>
+  <nav><a class="p-text" href="../../index.html">게임 고르기</a></nav>
+  <header><h1 class="p-h1">모임 코스</h1><p class="lead">이름은 한 번만. 게임이 알아서 이어지고 마지막에 순위와 별명!</p></header>
+  <section class="who"><h2 id="qWho">몇 명이에요?</h2>
+    <div class="p-seg" id="count" role="radiogroup" aria-labelledby="qWho"></div>
+    <div id="names"></div></section>
+  <div class="pick">
+  <section><h2 id="qMood">오늘 분위기</h2><div class="p-seg" id="mood" role="radiogroup" aria-labelledby="qMood"></div>
+    <div class="p-seg" id="len" role="radiogroup" aria-label="게임 수"></div></section>
+  <section class="plan"><h2 id="qPlan">오늘의 코스<button id="btnMix" class="p-text" type="button">다시 짜기</button></h2><ol id="plan" aria-labelledby="qPlan"></ol></section>
+  <div class="acts"><button id="btnStart" class="p-btn y go" type="button">코스 시작</button><p class="tip" id="startSay"></p></div>
+  </div>
+</main>
+
+<!-- 2. 누가 걸렸는지 (게임이 이름을 모를 때만) -->
+<main id="ask" class="screen" hidden>
+  <h1 id="askTitle" class="p-h1" tabindex="-1">누가 걸렸어요?</h1>
+  <p id="askSay" class="lead"></p>
+  <div id="askNames" role="group" aria-labelledby="askTitle"></div>
+  <div class="acts"><button id="btnAsk" class="p-btn y go" type="button">다 골랐어요</button><div class="row"><button id="btnNone" class="p-text" type="button">아무도 안 걸렸어요</button></div></div>
+</main>
+
+<!-- 3. 게임 사이: 지금 순위와 다음 게임 -->
+<main id="mid" class="screen" hidden>
+  <h1 id="midTitle" class="p-h1" tabindex="-1"></h1>
+  <p id="midSay" class="lead"></p>
+  <ol id="midRanks" class="ranks"></ol>
+  <a id="next"><img alt=""><p><small></small><b></b><span></span></p></a>
+  <div class="acts"><a id="btnGo" class="p-btn y go"></a><p class="tip" id="midTip"></p><div class="row"><button id="btnSwap" class="p-text" type="button">다른 게임으로</button><button id="btnStop" class="p-text" type="button">여기서 끝내기</button><a class="p-text" href="../../index.html">나가기</a></div></div>
+</main>
+
+<!-- 4. 마지막: 순위·별명·기록 -->
+<main id="final" class="screen" hidden>
+  <h1 id="finalTitle" class="p-h1" tabindex="-1">오늘의 순위</h1>
+  <p id="finalSay" class="lead"></p>
+  <ol id="finalRanks" class="ranks big"></ol>
+  <p id="tieSay" class="tip" hidden>점수가 같으면 덜 걸린 사람, 1등을 많이 한 사람이 앞이에요.</p>
+  <section class="facts"><h2>이번 모임 기록</h2><ul id="facts"></ul></section>
+  <div class="acts"><button id="btnSend" class="p-btn y go" type="button">결과 그림 저장</button><p id="sendText" class="tip" role="status"></p><div class="pair"><button id="btnAgain" class="p-btn w" type="button">한 코스 더</button><a class="p-btn w" href="../../index.html">처음으로</a></div></div>
+</main>
+<script type="module" src="course.js"></script>
+</body>
+</html>

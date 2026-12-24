@@ -40,6 +40,8 @@
   a.pick i { align-self: flex-start; margin-top: auto; padding: 2px 7px 4px; border-radius: 6px; background: var(--p-ink); color: #fff; font: 800 13.5px/1 var(--p-label); font-style: normal; }
   a.pick img { position: absolute; z-index: 0; right: -4px; bottom: -5px; height: 60px; aspect-ratio: 1; pointer-events: none; } a.pick:focus-visible { outline-offset: -5px; }
   #any { background: var(--p-yellow); color: var(--p-ink); } #any:active { background: #eec000; }
+  /* 모임 코스: 이름 한 번 넣고 게임이 이어지는 흐름 (games/course) */
+  #course { display: flex; align-items: center; gap: 10px; min-height: 50px; margin: 0 var(--p-sr) 10px var(--p-sl); padding: 4px 14px 6px; border-radius: 16px; background: #fff; color: var(--p-ink); text-decoration: none; } #course b { flex: none; font: 400 25px/1 var(--p-title); letter-spacing: -.02em; white-space: nowrap; } #course span { min-width: 0; font: 800 16px/1.1 var(--p-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #course::after { content: "›"; margin-left: auto; font: 800 24px/1 var(--p-label); padding-bottom: 4px; } #course:active { background: #e6eaf2; } #course.on { background: var(--p-yellow); }
   /* 분류 단추: 밀어도 위에 붙어 있음 */
   #cats { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; padding: max(8px, env(safe-area-inset-top)) var(--p-sr) 8px var(--p-sl); background: var(--p-blue); }
   #cats { overflow-x: auto; scrollbar-width: none; } #cats::-webkit-scrollbar { display: none; }
@@ -65,12 +67,13 @@
   .any .play { flex: 1 1 100%; min-height: 66px; font-size: 27px; } .any .play[aria-disabled] { opacity: .45; } .any .again { flex: 1; }
   /* 세로: 오늘의 종목은 두 줄로 낮게. 첫 화면에 게임이 더 보이게 */
   @media (orientation: portrait) { .p-today { margin-bottom: 8px; } .p-today a { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 5px 8px; padding: 9px 8px 10px 12px; } .p-today b { font-size: 21px; } .p-today a > span { grid-column: 1 / -1; font-size: 17px; } .p-today button { gap: 5px; padding: 6px 10px; } .p-today .dots { width: 76px; gap: 3px; } .p-today .dots i { width: 13px; height: 13px; border-width: 2px; } .p-today.done a { grid-template-columns: minmax(0, 1fr); gap: 3px; } }
-  @media (max-width: 340px) { header h1 { font-size: 50px; } #shelf li { flex-basis: 134px; height: 88px; } a.pick b { font-size: 18px; } a.pick img { height: 52px; } #cats button { font-size: 16px; padding-inline: 3px; } #cats { gap: 4px; } .top b { font-size: 22px; } .top span { font-size: 14.5px; } a.go b { font-size: 21px; } a.go span { font-size: 12.5px; } a.go img { height: 70px; } a.go em { font-size: 15px; } }
+  @media (max-width: 340px) { header h1 { font-size: 50px; } #shelf li { flex-basis: 134px; height: 88px; } a.pick b { font-size: 18px; } a.pick img { height: 52px; } #cats button { font-size: 16px; padding-inline: 3px; } #cats { gap: 4px; } #course b { font-size: 22px; } #course span { font-size: 14.5px; } .top b { font-size: 22px; } .top span { font-size: 14.5px; } a.go b { font-size: 21px; } a.go span { font-size: 12.5px; } a.go img { height: 70px; } a.go em { font-size: 15px; } }
   @media (orientation: landscape) and (max-height: 560px) {
     header { padding-top: 8px; padding-bottom: 8px; align-items: center; } header h1 { font-size: 46px; } header p { display: none; }
     .p-today { position: absolute; top: 8px; left: calc(var(--p-sl) + 150px); right: calc(var(--p-sr) + 150px); margin: 0; border-radius: 12px; height: 46px; } .p-today a { display: flex; align-items: center; gap: 9px; padding: 0 8px 0 10px; white-space: nowrap; overflow: hidden; } .p-today .dots { display: none; } .p-today small { flex: none; } .p-today b { font-size: 19px; } .p-today a > span { font-size: 16px; overflow: hidden; text-overflow: ellipsis; } .p-today button { min-width: 72px; padding: 0 12px; }
     #hello { margin-bottom: 6px; padding: 2px 4px 2px 12px; border-radius: 12px; } #helloOk { min-height: 44px; }
     #shelf { margin: 0 0 4px; display: flex; align-items: center; } #shelf h2 { flex: none; padding: 0 10px 2px var(--p-sl); font-size: 16px; } #shelf ol { flex: 1; min-width: 0; padding-left: 0; } #shelf li { height: 56px; flex-basis: 138px; } a.pick { padding: 7px 6px 6px 10px; gap: 0; } a.pick em { display: none; } a.pick b { font-size: 18px; } a.pick img { height: 44px; }
+    #course { min-height: 44px; margin-bottom: 4px; border-radius: 12px; padding-block: 2px 4px; } #course b { font-size: 21px; }
     .top { margin-bottom: 4px; grid-template-columns: 1.25fr 1fr 1fr; } .top #many { grid-column: auto; padding: 3px; gap: 0; } .top > * { min-height: 46px; display: flex; justify-content: flex-start; align-items: center; gap: 10px; } .top b { font-size: 22px; }
     #list ol { display: flex; flex-wrap: wrap; } #list li { flex: 1 1 190px; } #list li, #list li:last-child:nth-child(odd) { grid-column: auto; } #list li:nth-child(odd) a.go { padding-left: 14px; } #list li:first-child a.go { padding-left: var(--p-sl); } #list li:last-child:nth-child(odd) a.go span { max-width: 9.5em; } #list li:last-child:nth-child(odd) a.go img { height: 82px; right: -3px; } #list h2 { padding-block: 8px 9px; font-size: 24px; } a.go b { font-size: 23px; }
     .any .p-seg button { min-height: 40px; } dialog.any[open] { gap: 9px; } .limit.any h2 { font-size: 30px; } .slot { min-height: 98px; margin: 0; } .slot img { width: 92px; height: 92px; } .slot { grid-template-columns: 92px minmax(0, 1fr); } .any .play { flex: 2; min-height: 52px; font-size: 22px; }
@@ -86,6 +89,7 @@
 <aside id="hello" hidden><ol><li><b>1</b>몇 명인지 누르고</li><li><b>2</b>게임을 고르면</li><li><b>3</b>폰 하나로 다 같이!</li></ol><button id="helloOk" type="button">알겠어요</button></aside>
 <div class="top"><div id="many" role="radiogroup" aria-label="몇 명이에요?"></div><button id="any" type="button"><b>아무거나</b><span id="anySay">인원만 고르면 끝</span></button>
 <a id="party" class="p-party-go" href="games/party/index.html"><b>모임 대회</b><span id="partySay">2~6명, 3종목</span></a></div>
+<a id="course" href="games/course/index.html"><b>모임 코스</b><span id="courseSay"></span></a>
 <section id="shelf" aria-labelledby="shelfT" hidden><h2 id="shelfT"></h2><ol data-strip></ol></section>
 <section id="today" class="p-today" aria-label="오늘의 종목"></section>
 <nav id="cats" aria-label="게임 분류" data-strip></nav>
@@ -101,6 +105,7 @@
   import { todayCard } from './common/daily-view.js';
   import { best, favs, plays, regulars } from './common/records.js';
   import { begun, finished, load } from './common/party.js';
+  import * as Course from './common/course.js';
   import { installButton, registerWorker } from './common/install.js';
   import { offerOutside } from './common/inapp.js';
   const $ = id => document.getElementById(id);
@@ -132,7 +137,8 @@
   // 해 본 종목은 설명 대신 내 최고 기록
   const records = () => { const open = left() === Infinity ? [] : openGames(), seen = seenGames(); document.querySelectorAll('#list li').forEach(li => { const p = li.querySelector('.pill'), t = open.includes(li.id) ? '무료' : favs().includes(li.id) ? '찜' : FIRST.includes(li.id) && !seen.includes(li.id) && !best(li.id) ? '추천' : ''; p.textContent = t; p.hidden = !t; const s = li.querySelector('span'), b = best(li.id); s.textContent = b || s.dataset.desc; s.classList.toggle('best', !!b); }); };
   const party = () => { const s = load(); $('partySay').textContent = s && begun(s) && !finished(s) ? '하던 대회 이어 하기' : '2~6명, 3종목'; };
-  draw(); party(); addEventListener('pageshow', () => { records(); party(); shelf(); }); todayCard($('today'), GAMES);
+  const course = () => { const s = Course.load(), on = Course.live(s), going = on && !Course.finished(s); $('courseSay').textContent = going ? `하던 코스 이어 하기 (${s.res.length}/${s.plan.length})` : on && Course.played(s) ? '방금 코스 결과 보기' : '이름 한 번, 게임이 알아서 쭉'; $('course').classList.toggle('on', going); };
+  draw(); party(); course(); addEventListener('pageshow', () => { records(); party(); course(); shelf(); }); todayCard($('today'), GAMES);
   // 누른 종목만 다음 화면으로 이어지게 이름을 붙임 (뒤로 왔을 때 남지 않게 다시 지움)
   const name = (a, on) => { a.querySelector('img').style.viewTransitionName = on ? 'p-art' : ''; a.querySelector('b').style.viewTransitionName = on ? 'p-name' : ''; };
   addEventListener('click', e => { const a = e.target.closest('a.go, a.pick'); if (a) { document.querySelectorAll('a.go, a.pick').forEach(x => name(x, x === a)); } });

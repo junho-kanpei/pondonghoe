@@ -1,0 +1,8 @@
+#stage.run { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; align-items: center; text-align: center; cursor: pointer; }
+.clock { font: 400 min(50vw, 56dvh, 230px)/1 var(--p-title); letter-spacing: -.04em; font-variant-numeric: tabular-nums; } .clock.dark { font-size: min(74vw, 60dvh, 340px); }
+.hint { font: 400 34px/1.1 var(--p-title); min-height: 1.1em; } .do { font: 800 23px/1.2 var(--p-label); padding: 16px 0 14px; }
+.goal, .got { display: grid; gap: 4px; justify-items: start; } .goal span, .got span { font: 800 24px/1.1 var(--p-label); } .goal b, .got b { font: 400 clamp(64px, 23vw, 112px)/1 var(--p-title); letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .got b { font-size: clamp(54px, 19vw, 92px); }
+.got em { font: 800 24px/1 var(--p-label); background: var(--p-ink); color: #fff; border-radius: 9px; padding: 6px 12px 9px; } .got small { font: 800 19px/1.2 var(--p-label); margin-top: 6px; }
+#stage.last { display: grid; place-content: center; }
+@media (orientation: landscape) and (max-height: 560px) { .hint { font-size: 26px; } .do { padding: 6px 0 0; font-size: 20px; } .goal b, .got b { font-size: 68px; } .got small { font-size: 17px; } }
+@media (max-height: 640px) and (orientation: portrait) { .goal b, .got b { font-size: 56px; } .got em { font-size: 20px; } }

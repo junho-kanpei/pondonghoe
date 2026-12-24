@@ -1,0 +1,14 @@
+#stage { display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; padding-left: 8px; padding-right: 8px; }
+.side { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; min-height: 0; } .far { rotate: 180deg; } /* 맞은편 사람이 읽는 쪽 */
+.pad { border: 6px solid var(--p-ink); border-radius: 22px; background: var(--p-ink); color: #fff; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 6px; padding: 6px; min-width: 0; overflow: hidden; }
+.pad span { font: 800 clamp(19px, 5.6vw, 26px)/1.15 var(--p-label); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.two { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; min-height: 0; } .two button { border: 0; border-radius: 13px; min-width: 0; min-height: 0; padding: 0 0 4px; font: 400 min(13vw, 58px)/1 var(--p-title); color: var(--p-ink); touch-action: none; cursor: pointer; } .say { background: #fff; } .hit { background: var(--c); }
+.play .pad:not(.on) .two { opacity: .5; } .pad.on { background: var(--c); color: var(--p-ink); } .pad.on .hit { box-shadow: inset 0 0 0 5px var(--p-ink); } .pad.on .say { box-shadow: inset 0 0 0 5px var(--p-ink); }
+.tap { animation: tap .16s; } @keyframes tap { 30% { transform: scale(.86); } }
+.pad.bad { background: var(--p-red); color: var(--p-ink); animation: bad .12s steps(2) 8; } @keyframes bad { 50% { translate: 6px 0; } }
+.mid { display: grid; justify-items: center; gap: 5px; } .mid small { font: 800 21px/1.1 var(--p-label); min-height: 1.1em; } .mid b { font: 400 82px/1 var(--p-title); min-height: 1em; letter-spacing: -.03em; animation: tb-pop .18s var(--p-out); font-variant-numeric: tabular-nums; } .mid u { display: block; width: 100%; height: 11px; border-radius: 6px; background: var(--p-ink); } .mid.hurry u { background: var(--p-red); }
+@media (max-height: 640px) and (orientation: portrait) { .mid b { font-size: 52px; } .mid small { font-size: 18px; } .pad { border-width: 4px; padding: 4px; } .pad span { font-size: 18px; } }
+@media (orientation: landscape) and (max-height: 560px) { #stage { padding: 62px var(--p-sr) var(--p-sb) var(--p-sl); grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr) 150px; } .side { grid-column: 1; } .mid { grid-column: 2; grid-row: 1 / 3; align-content: center; text-align: center; } .mid b { font-size: 60px; } .mid b.msg { font-size: 36px; } .mid small { font-size: 18px; } .two { grid-template: 1fr / 1fr 1fr; } .two button { font-size: 34px; } .pad { border-width: 4px; padding: 4px; gap: 3px; } .pad span { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .mid b, .pad.bad, .tap { animation: none; } }
+/* 긴 이름이 칸 밖으로 나가지 않게 */
+.mid { min-width: 0; min-height: 0; } .mid small { max-width: 100%; overflow-wrap: anywhere; }

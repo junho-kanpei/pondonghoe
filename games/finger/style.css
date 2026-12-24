@@ -1,0 +1,7 @@
+#stage { overflow: visible; } #stage .say { position: absolute; left: var(--p-sl); right: var(--p-sr); top: 8px; font: 400 clamp(32px, 10vw, 46px)/1.1 var(--p-title); letter-spacing: -.02em; text-align: center; text-wrap: balance; pointer-events: none; z-index: 2; }
+.dot { position: absolute; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; background: var(--c); border: 9px solid var(--p-ink); display: grid; place-content: center; font: 400 54px/1 var(--p-title); pointer-events: none; animation: dot .18s var(--p-out); transition: scale .1s, opacity .2s; }
+.dot::after { content: ""; position: absolute; inset: -26px; border-radius: 50%; border: 7px solid var(--p-ink); opacity: .22; } .spin .dot { opacity: .45; } .spin .dot.lit { opacity: 1; scale: 1.24; }
+.dot.out { opacity: 0; } .dot.win { scale: 1.45; z-index: 1; } .dot.win::after { opacity: 1; animation: ring .5s var(--p-out) infinite alternate; }
+@keyframes dot { from { transform: scale(.3); } } @keyframes ring { to { inset: -38px; } }
+@media (orientation: landscape) and (max-height: 560px) { #stage .say { font-size: 30px; padding: 0 150px; } }
+@media (prefers-reduced-motion: reduce) { .dot, .dot.win::after { animation: none; } }

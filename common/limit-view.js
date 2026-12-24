@@ -36,7 +36,8 @@ export function dialog(cls, html) {
 // 0판 안내. result: 결과 화면에서 부를 때만 true (이용권 이야기는 그때만, 하루 2번까지)
 // duo: 방금 친구와 했으면 true. onJoin·onPractice 를 주면 그 단추가 생김
 // menu: 방 번호가 없는 게임에서 게임 목록 주소
-export function showEmpty({ result = false, duo = false, onJoin, onPractice, menu } = {}) {
+// open: 아직 무료로 이어서 할 수 있는 모임 게임 이름들 (table-limit.js)
+export function showEmpty({ result = false, duo = false, onJoin, onPractice, menu, open = [] } = {}) {
   document.querySelector('dialog.limit')?.close();
   const plus = bonusLeft() ? `<em>끝까지 하면 +${RULES.friendBonus}판</em>` : '';
   const passes = result && takePitch() ? `<section class="passes"><h3>이용권 <span>준비 중</span></h3>
@@ -45,7 +46,8 @@ export function showEmpty({ result = false, duo = false, onJoin, onPractice, men
   const d = dialog(`empty${passes ? ' two' : ''}`, `<div class="body"><div class="main">
       <div class="pellets" aria-hidden="true">${'<i></i>'.repeat(RULES.daily)}</div>
       <h2 id="limitTitle">오늘 무료 판 끝!</h2>
-      <ul>
+      <ul>${open.length ? `
+        <li><b>켜 둔 게임은 계속 돼요</b>${open.join(', ')}</li>` : ''}
         <li><b>친구 방은 무료</b>${duo ? '이번엔 친구가 방을 만들면 바로 이어서 할 수 있어요.' : menu ? '다른 게임에서 친구가 만든 방에는 언제나 들어갈 수 있어요.' : '친구가 만든 방에는 언제나 들어갈 수 있어요.'}${plus}</li>
         <li><b>내일 또 ${RULES.daily}판</b>밤 12시가 지나면 다시 채워져요.</li>
       </ul></div>${passes}</div>

@@ -7,6 +7,7 @@ export const RULES = {
   supplyFirst: 12000, supplyEvery: 18000, supplyLasts: 12000, supplyHp: 30, supplyMags: 2, supplyHold: 700,
   shieldMs: 2500, shieldRefill: 6500, shieldMin: 0.25,
   target: 1, targetBull: 3, // 혼자 연습 과녁 점수: 바깥, 한가운데
+  streak2: 5, streak3: 10,   // 혼자 연습: 안 빗나가고 이만큼 연속으로 맞히면 점수 2배, 3배
   soloFirst: 9000, soloEvery: 8000, soloWarn: 1800,
 };
 export const PENALTIES = ['원숭이 흉내 5초', '애교 3초', '설거지 당번', '음료 사 오기', '어깨 주무르기', '소원 하나', '노래 한 소절', '이번엔 면제!'];
@@ -17,13 +18,14 @@ export function newMatch(now, solo = false, rand = Math.random, pens = PENALTIES
   return { solo, rand, pens, over: false, startsAt, endsAt: startsAt + (solo ? RULES.soloSeconds : RULES.seconds) * 1000,
     hp: [RULES.hp, RULES.hp], score: [0, 0], dmg: [0, 0], downUntil: [0, 0], safeUntil: [0, 0], shield: [false, false],
     supply: null, supplySeq: 0, nextSupply: startsAt + RULES.supplyFirst,
-    attackAt: 0, nextAttack: solo ? startsAt + RULES.soloFirst : Infinity, result: null };
+    attackAt: 0, nextAttack: solo ? startsAt + RULES.soloFirst : Infinity, result: null, streak: 0, bestStreak: 0 };
 }
 
 // 모든 발사가 들어옴. part 가 null 이면 빗나감 (상대에겐 스치는 소리)
 export function applyShot(m, from, part, now) {
   const to = 1 - from;
   if (m.over || now < m.startsAt || m.downUntil[from]) return [];
+  if (m.solo && from === 0 && !part) { const lost = m.streak; m.streak = 0; return [{ type: 'miss', from, lost }]; } // 혼자 연습: 빗나가면 연속이 끊김
   if (!part || m.downUntil[to] || now < m.safeUntil[to]) return [{ type: 'miss', from }];
   if (m.shield[to]) return [{ type: 'blocked', from }];
   const dmg = part === 'head' ? RULES.head : RULES.body;
@@ -43,11 +45,12 @@ export function applyShot(m, from, part, now) {
 // 혼자 연습: 과녁을 맞힘. 한가운데면 bull
 export function hitTarget(m, bull, now) {
   if (m.over || !m.solo || now < m.startsAt || m.downUntil[0]) return [];
-  const pts = bull ? RULES.targetBull : RULES.target;
-  m.score[0] += pts;
-  return [{ type: 'target', from: 0, bull: !!bull, pts }];
+  const was = streakMult(m.streak), mult = streakMult(++m.streak), pts = (bull ? RULES.targetBull : RULES.target) * mult;
+  m.bestStreak = Math.max(m.bestStreak, m.streak); m.score[0] += pts;
+  return [{ type: 'target', from: 0, bull: !!bull, pts, streak: m.streak, mult, up: mult > was }];
 }
-export const rangeRank = n => (n >= 60 ? '과녁의 천적' : n >= 35 ? '연습 대장' : n >= 12 ? '연습 벌레' : '연습 새싹');
+export const streakMult = n => (n >= RULES.streak3 ? 3 : n >= RULES.streak2 ? 2 : 1);
+export const rangeRank = n => (n >= 150 ? '과녁의 천적' : n >= 80 ? '연습 대장' : n >= 25 ? '연습 벌레' : '연습 새싹');
 
 // 이긴 방식 → 상장에 적을 이름과 글. s = { hits, shots, heads, hurt(맞은 수), behind(가장 많이 뒤진 점수), blocks, left(남은 초), tie(점수는 같았음) }
 export function winTitle(s) {
@@ -112,5 +115,5 @@ function finish(m) {
 export function snapshot(m, now) {
   return { over: m.over, startsIn: Math.max(0, m.startsAt - now), left: Math.max(0, m.endsAt - now), hp: [...m.hp], score: [...m.score],
     down: m.downUntil.map(t => (t ? Math.max(1, t - now) : 0)), shield: [...m.shield], result: m.result,
-    supply: m.supply && { id: m.supply.id, color: m.supply.color, left: m.supply.until - now } };
+    supply: m.supply && { id: m.supply.id, color: m.supply.color, left: m.supply.until - now }, streak: m.streak || 0, bestStreak: m.bestStreak || 0 };
 }

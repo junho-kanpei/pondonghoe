@@ -1,0 +1,13 @@
+/* 카메라 게임 공용 (밤3): 다음 게임 줄, 색종이, 카메라 없이 하는 그림 방 */
+.p-over .cam-next { min-height: 40px; padding-block: 4px; text-wrap: balance; } .cam-next b { font-weight: 800; margin-left: .25em; } .cam-next[hidden] { display: none; }
+@media (orientation: landscape) and (max-height: 560px) { .p-over .cam-next { min-height: 34px; font-size: 14.5px; padding: 2px 4px; } }
+.cam-conf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+.cam-conf i { position: absolute; top: -24px; height: 16px; border-radius: 2px; animation: cam-conf var(--t) var(--d) cubic-bezier(.3, .2, .6, 1) both; }
+@keyframes cam-conf { from { transform: translate(0, 0) rotate(0); opacity: 1; } 85% { opacity: 1; } to { transform: translate(var(--x), 105vh) rotate(var(--r)); opacity: 0; } }
+/* 그림 방: 줄무늬 벽 + 걸레받이 + 마루. --rx·--ry 로 몸을 돌린 만큼 움직임 */
+.nocam #video { visibility: hidden; }
+.nocam #stage { background:
+  linear-gradient(#0000 calc(60% + var(--ry, 0px)), #1b1f2e 0 calc(60% + var(--ry, 0px) + 10px), #0000 0),
+  repeating-linear-gradient(90deg, #0000 0 158px, #0003 158px 160px) var(--rx, 0px) 0,
+  linear-gradient(#0000 calc(60% + var(--ry, 0px) + 10px), #7a5a3c 0),
+  repeating-linear-gradient(90deg, #39508a 0 80px, #34497f 80px 160px) var(--rx, 0px) 0; }

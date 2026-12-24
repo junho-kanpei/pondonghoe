@@ -11,6 +11,7 @@ import { registerWorker } from '../../common/install.js';
 import { offerOutside } from '../../common/inapp.js';
 import '../../common/screens.js';
 import { PENALTIES, FREE } from '../duel/logic.js';
+import { cheer, nextGame } from '../../common/cam.js';
 
 const $ = id => document.getElementById(id), art = id => `../../common/art/${id}.svg`, menu = new URL('../../index.html', import.meta.url).href;
 const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -67,7 +68,8 @@ function final(s, quiet) {
   const todo = low.length && !s.penalty;
   $('overNext').textContent = todo ? `꼴찌는 ${who}!` : owed ? `${who} 벌칙: ${s.penalty}` : s.penalty ? '꼴찌 벌칙은 이번만 면제!' : '모두 공동 1등이라 벌칙이 없어요';
   $('btnAgain').textContent = todo ? '꼴찌 벌칙 정하기' : '새 대회 하기'; $('btnAgain').onclick = () => (todo ? wheel(s, who) : setup());
-  $('limitLine').textContent = resultLine(); show('over'); paper.show(d, { quiet }); if (!quiet) { sfx.win(); vibrate([40, 40, 90]); }
+  $('limitLine').textContent = resultLine(); show('over'); paper.show(d, { quiet }); if (!quiet) { sfx.win(); vibrate([40, 40, 90]); cheer(); }
+  const g = nextGame('party', rows.length), a = $('camNext'); if (a) a.hidden = !!todo || !g; // 벌칙을 정한 뒤에: 이 인원이 바로 할 다음 게임
 }
 function wheel(s, who) {
   $('who').textContent = `꼴찌 ${who}`; $('penalty').textContent = ''; $('btnPen').hidden = false; $('btnSpin').disabled = false; $('btnSpin').textContent = '룰렛 돌리기'; show('wheelView');

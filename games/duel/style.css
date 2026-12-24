@@ -121,3 +121,5 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
   .ingame #rotate { display: flex; } /* 게임 중에만 가로로. 번호 넣기는 세로가 편함 */
 }
 @media (prefers-reduced-motion: reduce) { .lowhp #low { animation: none; opacity: .5; } }
+/* 밤3: 과녁 연습 연속 명중 배수 */
+.pips.hot { color: var(--yellow); font-weight: 800; }

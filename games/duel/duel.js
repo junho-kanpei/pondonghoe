@@ -18,6 +18,7 @@ import { Heading, askMotion, wrap } from '../../common/orient.js';
 import { bodyShape } from '../../common/aim.js';
 import { View } from '../../common/view.js';
 import { Series } from '../../common/series.js';
+import { camPlayed, cheer, isCamError, nextGame, offerNoCam, room as camRoom, roomOn, roomTurn } from '../../common/cam.js';
 import { Range, drawArrow, drawShards, drawTarget, shards } from './range.js';
 import * as L from './logic.js';
 
@@ -50,7 +51,7 @@ function waiting(title, text = '', { code = '', retry = false } = {}) {
   $('waitText').textContent = text;
   $('roomCode').textContent = code;
   $('roomCode').hidden = !code;
-  $('btnRetry').hidden = !retry; invite.show(code); $('btnPen').hidden = !code;
+  $('btnRetry').hidden = !retry; invite.show(code); $('btnPen').hidden = !code; offerNoCam(false);
   if (retry) $('waitLoad').textContent = '';
   show('wait');
 }
@@ -93,7 +94,7 @@ function landscape() {
   return new Promise(ok => wide.addEventListener('change', ok, { once: true }));
 }
 
-async function begin(kind) {
+async function begin(kind, nocam = false) {
   unlockAudio();
   if (kind === 'host' && !meter.allow()) return;
   const code = $('code').value.trim();
@@ -106,7 +107,7 @@ async function begin(kind) {
   scrollTo(0, 0); // iPhone: 자판이 밀어 올린 화면을 되돌림
   goFullscreen();
   const id = ++session, alive = () => id === session;
-  mode = kind; me = kind === 'guest' ? 1 : 0; peerReady = selfReady = false; match = view = null;
+  mode = kind; me = kind === 'guest' ? 1 : 0; peerReady = selfReady = false; match = view = null; camRoom(nocam && kind === 'solo');
   net?.close(); room?.close(); net = room = null; series.reset(); foePen = '';
   const handlers = {
     onData: m => { if (alive()) onData(m); },
@@ -130,10 +131,10 @@ async function begin(kind) {
   };
   try {
     $('waitLoad').textContent = '';
-    waiting('카메라를 켤게요', '물어보면 "허용"을 눌러 주세요.');
+    if (roomOn()) waiting('곧 시작해요'); else waiting('카메라를 켤게요', '물어보면 "허용"을 눌러 주세요. 영상은 이 휴대폰 안에서만 쓰고, 어디에도 보내지 않아요.');
     const allowed = await motion;
     if (!alive()) return;
-    if (cameraDead(video)) await startCamera(video);
+    if (!roomOn() && cameraDead(video)) await startCamera(video);
     if (!alive()) return;
     keepAwake();
     waiting(kind === 'solo' ? '곧 시작해요' : '연결하고 있어요');
@@ -153,11 +154,13 @@ async function begin(kind) {
     if (!alive()) return;
     session++; net?.close(); room?.close(); net = room = null;
     waiting('시작하지 못했어요', e.message, { retry: true });
+    // 카메라를 못 켰으면: 과녁 연습은 그림 방에서 카메라 없이도 됨
+    if (isCamError(e)) { if (kind !== 'solo') $('waitText').textContent += ' 혼자 하는 과녁 연습은 카메라 없이도 돼요.'; offerNoCam(true, () => { lastKind = 'solo'; begin('solo', true); }); }
   }
 }
 
 function home() {
-  session++; playing = false; mode = null; meter.leave();
+  session++; playing = false; mode = null; meter.leave(); camRoom(false);
   net?.close(); room?.close(); net = room = match = view = null;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   show('start');
@@ -173,19 +176,21 @@ function onData(m) {
     else if (m.t === 'claim') emit(L.claimSupply(match, 1, m.id, Date.now()));
     else if (m.t === 'shield') { L.setShield(match, 1, m.on); emit([{ type: 'shield' }]); }
   } else if (m.t === 'empty') meter.friendEmpty();
-  else if (m.t === 'start') { meter.start({ guest: true }); resetLocal(); sync(m.state, []); }
+  else if (m.t === 'start') { meter.start({ guest: true }); camPlayed('duel'); resetLocal(); sync(m.state, []); }
   else if (m.t === 'state' && my) sync(m.state, m.events);
 }
 
 // ───────── 한 판 ─────────
+const bestKey = () => roomOn() ? 'duelBestNoCam' : 'duelBest'; // 카메라 없이 한 기록은 따로
 function resetLocal() {
   closeEditor();
   my = { ammo: R.mag, mags: R.mags, reloadEnd: 0, lastShot: 0, pending: [], outAt: 0,
     energy: 1, shield: false, spent: false, held: false, cover: new CoverSensor(),
     colorHold: 0, claimed: 0, startsAt: 0, endsAt: 0, supplyUntil: 0, downUntil: 0, count: 0, warned: 0,
-    shots: 0, hits: 0, heads: 0, hurt: 0, blocks: 0, behind: 0, lock: null };
+    shots: 0, hits: 0, heads: 0, hurt: 0, blocks: 0, behind: 0, lock: null, best: 0, passed: false };
+  if (mode === 'solo' && !party.on) { try { my.best = +localStorage[bestKey()] || 0; } catch { /* 저장 막힘 */ } }
   playing = true; series.next(); fx.resume(); fit();
-  range = null; broken = []; $('foe').hidden = mode === 'solo';
+  range = null; broken = []; $('foe').hidden = mode === 'solo'; $('myPips').classList.remove('hot');
   $('notice').textContent = ''; $('floats').textContent = ''; $('timer').className = '';
   body.classList.remove('isdown', 'lowhp', 'shielding');
   $('dome').hidden = $('supply').hidden = $('supplyBox').hidden = true;
@@ -197,8 +202,9 @@ function resetLocal() {
 function startMatch() {
   if (!meter.start({ practice: mode === 'solo' })) return;
   const now = Date.now();
-  resetLocal();
+  camPlayed('duel'); resetLocal();
   match = L.newMatch(now, mode === 'solo', Math.random, listOf(L.PENALTIES, myPenalty(), foePen));
+  if (roomOn()) match.nextSupply = Infinity; // 색을 비출 수 없으니 보급은 안 나옴
   net?.send({ t: 'start', state: L.snapshot(match, now) });
   sync(L.snapshot(match, now), []);
 }
@@ -226,9 +232,11 @@ function sync(state, events) {
   const score = `${mode}${me}${state.score}`;
   if (score !== shownScore) {
     shownScore = score;
-    if (mode === 'solo') $('myPips').textContent = `${state.score[0]}점`;
+    if (mode === 'solo') $('myPips').textContent = `${state.score[0]}점`; // 연속 명중은 아래 streakText 가 덧붙임
     else { my.behind = Math.max(my.behind, state.score[foe] - state.score[me]); pips($('myPips'), state.score[me]); pips($('foePips'), state.score[foe]); }
   }
+  if (mode === 'solo') { const n = state.streak || 0, x = L.streakMult(n), t = `${state.score[0]}점${n >= 3 ? ` · ${n}연속${x > 1 ? ` ×${x}` : ''}` : ''}`; if ($('myPips').textContent !== t) $('myPips').textContent = t; $('myPips').classList.toggle('hot', x > 1);
+    if (my.best && state.score[0] > my.best && !my.passed && !state.over) { my.passed = true; sfx.claim(); notice('최고 기록을 넘었다!', 'count', 1500); fx.burst('gain', 600); } }
   const down = !!state.down[me];
   body.classList.toggle('isdown', down);
   body.classList.toggle('lowhp', !down && state.hp[me] <= 40);
@@ -262,7 +270,7 @@ function onEvent(e) {
         sfx.farShot(); sfx.hurt(); vibrate(e.head ? [180, 50, 220] : 140);
       }
       break;
-    case 'miss': if (!mine) { sfx.farShot(); sfx.whiz(); } break;
+    case 'miss': if (!mine) { sfx.farShot(); sfx.whiz(); } else if (e.lost >= 3) { fx.float(`${e.lost}연속 끊김`, 'mine'); if (e.lost >= R.streak2) { fx.shake(0.3); sfx.empty(); } } break;
     case 'blocked':
       sfx.block();
       if (mine) { fx.float('막혔다', 'guard'); gun?.impact('#5cc8ff', 10); }
@@ -278,7 +286,8 @@ function onEvent(e) {
     case 'target': {
       const p = my.at || { x: see.w / 2, y: see.h / 2, r: 40 };
       my.hits++; if (e.bull) my.heads++;
-      broken.push(...shards(p.x, p.y, p.r, e.bull)); fx.float(e.bull ? `한가운데! +${e.pts}` : `+${e.pts}`, e.bull ? 'bull' : ''); mark(e.bull ? 'crit' : 'hit');
+      broken.push(...shards(p.x, p.y, p.r, e.bull)); if (!e.up) fx.float(e.bull ? `한가운데! +${e.pts}` : `+${e.pts}`, e.bull ? 'bull' : ''); mark(e.bull ? 'crit' : 'hit'); // 배수가 오르는 순간은 큰 글씨 하나만
+      if (e.up) { notice(`${e.streak}연속! 점수 ${e.mult}배`, 'count', 1100); sfx.claim(); fx.burst('gain', 600); fx.punch(0.04); vibrate([30, 30, 60]); }
       impactAt(p, e.bull ? '#ffc21a' : '#ff5a1f', e.bull ? 18 : 10, e.bull ? 1.2 : 0.8); fx.hold(e.bull ? 0.07 : 0.045); fx.shake(e.bull ? 0.4 : 0.15); vibrate(e.bull ? [30, 30, 50] : 25); e.bull ? sfx.head() : sfx.hit();
       break;
     }
@@ -294,7 +303,7 @@ function onEvent(e) {
 
 function go() {
   my.startsAt = 0; if (mode === 'solo') { if (sensor) heading.zero(); aimCamera(1); range = new Range({ sensor, yaw: see.yaw, pitch: see.pitch, half: see.halfX, rand: vs.begin(sensor ? 'a' : 'f') }); }
-  $('seen').textContent = ''; notice('시작!', 'count', 700); sfx.go();
+  $('seen').textContent = ''; my.goAt = performance.now(); notice('시작!', 'count', 700); sfx.go();
 }
 // 설명을 안 읽은 사람을 위해 카운트다운 동안 보여 주는 한 줄
 const hint = () => mode === 'solo' ? (sensor ? '과녁이 튀어나와요. 가운데에 맞추고 화면을 톡!' : '과녁이 가운데를 지나갈 때 화면을 톡!') : `${series.before(me)}. 상대를 가운데에 맞추고 화면을 톡!`;
@@ -429,13 +438,13 @@ async function gameOver() {
   const alive = () => id === session && !playing && !$('over').hidden;
   const rate = my.shots ? Math.round(my.hits / my.shots * 100) : 0;
   const d = { game: 'duel', title: '카메라 결투', kind: 'award', stat: `${my.shots}발 중 ${my.hits}발 명중(${rate}%), ${solo ? '한가운데' : '머리'} ${my.heads}번` + (solo ? '' : `, ${series.total(me)}`) };
-  let next;
+  let next, fresh = false;
   if (solo) {
     let best = 0; const n = view.score[0];
-    try { best = +localStorage.duelBest || 0; localStorage.duelBest = Math.max(best, n); } catch { /* 저장 막힘 */ }
-    d.rank = L.rangeRank(n); d.points = `${n}점`;
+    try { best = +localStorage[bestKey()] || 0; localStorage[bestKey()] = Math.max(best, n); } catch { /* 저장 막힘 */ }
+    if (roomOn()) d.stat += ', 카메라 없이'; d.rank = L.rangeRank(n); d.points = `${n}점`; if (view.bestStreak >= 3) d.stat += `, 가장 길게 ${view.bestStreak}연속`; fresh = n > best && n > 0;
     d.text = n ? `위 사람은 아무도 없는 방에서 과녁 ${my.hits}개를 맞히며 혼자 진지했기에 이 상장을 드립니다.` : '위 사람은 과녁에게도 차마 구슬을 쏘지 못한 고운 마음을 가졌기에 이 상장을 드립니다.';
-    next = n > best && best ? '새 기록!' : best > n ? `최고 기록은 ${best}점` : '이제 친구를 불러 볼까요?';
+    next = n > best && best ? `새 기록! ${n - best}점 올랐어요` : best > n ? (best - n <= Math.max(5, best * 0.2) ? `최고 기록까지 딱 ${best - n}점!` : `최고 기록은 ${best}점`) : view.bestStreak < R.streak2 ? `안 빗나가고 ${R.streak2}번 연속이면 점수 2배!` : '이제 친구를 불러 볼까요?';
   } else {
     const [a, b] = [view.score[me], view.score[1 - me]], penalty = pens[r.penalty] || pens[0], free = penalty === L.FREE, tie = a === b;
     d.points = `${a} : ${b}`;
@@ -462,7 +471,7 @@ async function gameOver() {
     if (id !== session || playing || my !== mine) return;
     $('over').classList.remove('spin'); $('btnAgain').disabled = false;
   }
-  paper.show(d);
+  paper.show(d); nextGame('duel', solo ? 1 : 2); if (fresh || (!solo && won && series.decided)) cheer();
   // 결투할 때 기다리지 않게, 연습이 끝난 뒤 조용히 사람 인식을 받아 둠
   if (solo && !tracker) setTimeout(() => { if (id === session && !playing) loadTracker().catch(() => {}); }, 2500);
 }
@@ -477,7 +486,7 @@ async function runWheel(target, alive, list) {
 }
 
 // ───────── 매 프레임: 그림 → 효과 → 사람 찾기 ─────────
-function aimCamera(dt) { if (sensor) see.set(heading.update(dt)); else see.flat(); }
+function aimCamera(dt) { if (sensor) see.set(heading.update(dt)); else see.flat(); roomTurn(see.yaw, see.pitch, see.f); }
 function drawRange(dt, vis, t) {
   aimCamera(dt);
   if (playing && range && !my.startsAt) {
@@ -511,7 +520,8 @@ function loop(t) {
     if (!playing) return;
     const part = aimPart();
     const c = $('cross').classList; c.toggle('head', part === 'head'); c.toggle('body', part === 'body');
-    if (!my.startsAt) $('seen').textContent = tracker.poses.length || my.shield || !$('supplyBox').hidden ? '' : '상대를 비춰 주세요';
+    if (tracker.poses.length) my.sawAt = performance.now();
+    if (!my.startsAt) $('seen').textContent = tracker.poses.length || my.shield || !$('supplyBox').hidden ? '' : performance.now() - (my.sawAt || my.goAt || performance.now()) > 6000 ? '사람이 안 보여요. 밝은 곳에서, 상대 몸이 다 보이게 세 걸음 떨어져요' : '상대를 비춰 주세요';
   } else settlePending(false);
 }
 requestAnimationFrame(loop);
@@ -545,7 +555,7 @@ setInterval(() => {
     my.outAt ||= now;
     if (now - my.outAt > 8000) { my.outAt = 0; my.mags = 1; drawAmmo(); sfx.supply(); notice('비상 탄창 +1'); }
   }
-  if (video.readyState >= 2) { updateShield(dt); updateSupply(dt); }
+  if (roomOn()) updateShield(dt); else if (video.readyState >= 2) { updateShield(dt); updateSupply(dt); } // 카메라 없이: 방패는 단추로만, 보급은 없음
 }, 100);
 
 // ───────── 누르기 ─────────
@@ -591,7 +601,7 @@ $('wheelStage').addEventListener('click', () => { skip = true; });
 soundButton($('mute'));
 // 다른 앱에 다녀오면 카메라를 다시 켬 (iPhone)
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden || !video.srcObject) return;
+  if (document.hidden || !video.srcObject || roomOn()) return;
   keepAwake();
   try { if (cameraDead(video)) await startCamera(video); else await video.play(); }
   catch (e) { if (playing) notice('카메라가 꺼졌어요', 'warn', 3000); else console.info(e.message); }

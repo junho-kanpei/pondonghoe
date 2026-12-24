@@ -11,6 +11,7 @@ import { registerWorker } from './install.js';
 import { FREE } from '../games/duel/logic.js';
 import { TABLE } from '../games/table.js';
 import { nextGame } from '../games/list.js';
+import { favs, played, toggleFav } from './records.js';
 
 const $ = id => document.getElementById(id), menu = new URL('../index.html', import.meta.url).href;
 export const MAX_NAME = 6, MOST = 8;
@@ -60,7 +61,7 @@ class Table {
   // ───────── 화면 만들기 ─────────
   build() {
     const I = this.info, root = make('div'); root.id = 'table';
-    root.innerHTML = `<main id="start" class="p-start"><nav><a class="p-text" href="${menu}">게임 고르기</a><button id="mute" class="p-text" type="button"></button></nav>
+    root.innerHTML = `<main id="start" class="p-start"><nav><a class="p-text" href="${menu}">게임 고르기</a><button id="btnFav" class="p-text" type="button"></button><button id="mute" class="p-text" type="button"></button></nav>
       <div class="art"><img alt=""></div>
       <div class="info"><h1 class="p-h1"></h1><p class="lead"></p><ul class="how"></ul><div id="ask"></div>
       <div class="p-acts"><button id="btnStart" class="p-btn wide all" type="button">시작</button></div><p id="startSay" class="tip"></p></div></main>
@@ -74,6 +75,8 @@ class Table {
     const pic = root.querySelector('.art img'); pic.onerror = () => { pic.onerror = null; pic.src = new URL('./art/party.svg', import.meta.url).href; }; pic.src = 'art.svg'; // 게임 폴더의 그림. 없으면 기본 그림
     root.querySelector('h1').textContent = I.title; root.querySelector('.lead').textContent = I.lead || I.desc; root.querySelector('.how').append(...I.how.map(t => make('li', '', t)));
     soundButton($('mute')); this.drawAsk();
+    // 찜: 메뉴 맨 위 줄에 늘 나옴
+    const fav = $('btnFav'), heart = on => { fav.replaceChildren(on ? '♥' : '♡', make('span', '', on ? ' 찜했어요' : ' 찜하기')); fav.setAttribute('aria-pressed', String(on)); fav.setAttribute('aria-label', on ? '찜했어요. 누르면 풀기' : '찜하기'); }; heart(favs().includes(I.id)); fav.onclick = () => { heart(toggleFav(I.id)); sfx.pick(); };
     $('btnStart').onclick = () => this.play(false); $('btnAgain').onclick = () => this.play(true); $('btnBack').onclick = () => this.play(true); $('btnHome').onclick = () => this.home();
     $('btnWheel').onclick = () => this.wheel(); penaltyButton($('btnPen'), () => { if (!this.spinning) this.paint(); });
     // 놀다가 스쳐도 안 꺼지게 두 번 눌러야 그만둠
@@ -112,7 +115,7 @@ class Table {
     if (this.view === 'game' || this.spinning) return;
     unlockAudio(); const I = this.info;
     if (!canTable(I.id) || !beginTable(I.id)) { const on = openGames(); return void showEmpty({ result: again, menu, open: TABLE.filter(g => on.includes(g.id)).map(g => ({ title: g.title, href: new URL(`../${g.path}`, import.meta.url).href })) }); }
-    markSeen(I.id);
+    markSeen(I.id); played(I.id);
     const c = crew(); this.players = I.ask === 'none' ? [] : playerNames(c.names, this.size);
     if (Date.now() - c.at > 3 * 36e5) saveCrew({ hits: {}, run: {}, at: Date.now() }); // 모임이 바뀌면 걸린 횟수는 새로
     this.stop(); this.calm(); this.label(''); this.stage.className = ''; this.stage.replaceChildren(); this.show('game'); this.awake();
@@ -164,10 +167,20 @@ class Table {
     $('endArt').src = new URL(`./art/${name ? 'lose' : 'party'}.svg`, import.meta.url).href;
     $('endRows').replaceChildren(...rows.map(([l, n, r, bad]) => make('li', bad ? 'bad' : '', make('i', '', l), make('b', '', n), make('span', '', r)))); $('endRows').hidden = !rows.length;
     const hits = this.players.map(n => [n, c.hits[n] || 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 4), many = hits.reduce((a, x) => a + x[1], 0) > ids.length;
-    $('endHits').textContent = many ? `${streak}지금까지 걸린 횟수: ${hits.map(([n, k]) => `${n} ${k}회`).join(', ')}` : ''; $('endHits').hidden = !many;
+    // 걸린 횟수는 이름표로. 혼자 제일 많이 걸린 사람은 '벌칙왕' (글 내용은 한 줄 그대로)
+    const king = hits[0]?.[1] >= 2 && hits[0][1] > (hits[1]?.[1] || 0); $('endHits').replaceChildren(...(many ? [streak ? make('b', 'streak', streak) : null, make('span', 'lead', '지금까지 걸린 횟수: '), ...hits.flatMap(([n, k], i) => [i ? ', ' : null, make('span', `chip${king && !i ? ' top' : ''}`, `${n} ${k}회`)])].filter(Boolean) : [])); $('endHits').hidden = !many;
     $('btnWheel').hidden = !name; this.drawNext(); $('endLimit').textContent = tableLine();
-    this.show('end'); this.guard($('end')); $('endTitle').focus({ preventScroll: true });
+    this.show('end'); this.guard($('end')); $('endTitle').focus({ preventScroll: true }); this.cheer(name && !good);
     if (name && !good) { sfx.lose(); vibrate([120, 60, 200]); } else { sfx.win(); vibrate([40, 40, 90]); }
+  }
+  // 결과가 뜰 때: 글·줄이 차례로 들어오고, 아무도 안 걸렸으면 색종이, 걸렸으면 화면이 쿵
+  cheer(lost) {
+    const end = $('end'); end.querySelector('.tb-conf')?.remove(); end.classList.remove('in', 'lost'); void end.offsetWidth; end.classList.add('in'); end.classList.toggle('lost', !!lost);
+    [...$('endRows').children].forEach((li, i) => li.style.setProperty('--i', Math.min(i, 7)));
+    if (lost || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = make('div', 'tb-conf'); box.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 26; i++) { const p = make('i'); p.style.cssText = `left:${4 + Math.random() * 92}%;background:${COLORS[i % COLORS.length]};--d:${(Math.random() * 0.5).toFixed(2)}s;--t:${(1.5 + Math.random() * 1.2).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg;--x:${Math.round(Math.random() * 90 - 45)}px;width:${8 + Math.round(Math.random() * 6)}px`; box.append(p); }
+    end.append(box); setTimeout(() => box.remove(), 3400);
   }
   // 다음 게임 하나를 바로 권함: 인원에 맞고 아직 안 한 것. 무료 판이 없으면 켜 둔 것 중에서만
   drawNext() {

@@ -12,8 +12,10 @@ export const GAMES = [
 // 메뉴의 분류. short 는 위쪽 단추, 게임이 없는 분류는 메뉴에 안 나옴
 export const CATS = [
   { id: 'pass', title: '폰 돌리기', short: '폰 돌리기', say: '폰 하나로 다 같이' },
+  { id: 'talk', title: '수다·추리', short: '수다', say: '말하고, 속이고, 맞히기' },
+  { id: 'team', title: '다 같이 한편', short: '한편', say: '모두 한편, 폰이 상대' },
   { id: 'quick', title: '눈치·순발력', short: '눈치', say: '먼저, 딱, 탁!' },
-  { id: 'duel', title: '둘이 대결', short: '둘이', say: '폰 하나로 맞붙기' },
+  { id: 'duel', title: '둘이·두 편 대결', short: '대결', say: '폰 하나로 맞붙기' },
   { id: 'body', title: '몸으로', short: '몸으로', say: '카메라 켜고 일어나기' },
 ];
 export const ALL = [...TABLE, ...GAMES];

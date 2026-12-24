@@ -12,6 +12,7 @@ import { Turn } from '../../common/party-view.js';
 import { Today } from '../../common/daily-view.js';
 import { Challenge } from '../../common/challenge.js';
 import * as L from './logic.js';
+import { camPlayed, cheer, nextGame } from '../../common/cam.js';
 
 const R = L.RULES, $ = id => document.getElementById(id), body = document.body;
 const video = $('video'), cv = $('world'), c2 = cv.getContext('2d');
@@ -61,7 +62,7 @@ async function begin(two, cam) {
   unlock(); if (!meter.allow()) return;
   const id = ++session; mode = { two, cam }; wins = [0, 0]; g = null; body.classList.toggle('finger', !cam); body.classList.toggle('game2', two); body.classList.toggle('game1', !two); scrollTo(0, 0);
   if (cam) {
-    waiting('카메라를 켤게요', '물어보면 "허용"을 눌러 주세요.');
+    waiting('카메라를 켤게요', '물어보면 "허용"을 눌러 주세요. 영상은 이 휴대폰 안에서만 쓰고, 어디에도 보내지 않아요.');
     try { if (cameraDead(video)) await startCamera(video, 'user'); } catch (e) { if (id === session) waiting('카메라를 못 켰어요', e.message, true); return; }
     if (id !== session) { if (!mode.cam) stopCamera(); return; }
     loadHands();
@@ -76,13 +77,13 @@ function ready() {
 }
 function clean() {
   if (late) { eye.attach(late); eye.warm(); late = null; }
-  my = { quit: 0, first: false, by: { hand: 0, move: 0, touch: 0 }, seen: performance.now(), sec: 0, pieces: 0, handAt: [-1e9, -1e9], newbie: !+store.get('sliceTotal'), spare: [0, 1].map(i => new L.Blade(mode.two ? i : 0, MIN.cam)) }; paused = endShown = false; hold = slow = 0;
+  my = { quit: 0, first: false, by: { hand: 0, move: 0, touch: 0 }, seen: performance.now(), sec: 0, pieces: 0, handAt: [-1e9, -1e9], newbie: !+store.get('sliceTotal'), best: mode.two || party.on ? 0 : +store.get(mode.cam ? 'sliceBest' : 'sliceTouchBest') || 0, passed: false, spare: [0, 1].map(i => new L.Blade(mode.two ? i : 0, MIN.cam)) }; paused = endShown = false; hold = slow = 0;
   eye.strikes = 0; eye.times = []; // 지난 판에 느렸어도 새 판에서는 손 인식을 다시 해 봄
   pieces = []; bits = []; splats = []; slashes = []; texts = []; scratches = []; fingers.clear();
   hands = [0, 1].map(i => new L.Blade(mode.two ? i : 0, MIN.cam));
   $('pause').hidden = $('bossBar').hidden = true; $('notice').textContent = $('hint').textContent = ''; $('timer').className = ''; $('btnQuit').textContent = '나가기'; $('btnQuit').classList.remove('sure');
 }
-function go() { if (!meter.start()) return; L.startPlay(g); play('go'); notice('시작!', 'hot', 700); }
+function go() { if (!meter.start()) return; camPlayed('slice'); L.startPlay(g); play('go'); notice('시작!', 'hot', 700); }
 function again() { unlock(); if (!meter.again()) return; clean(); g = L.newGame({ W: w / S, H: h / S, two: mode.two, rnd: mode.two ? Math.random : vs.begin(mode.cam ? 'c' : 't') }); armed = true; show(null); hud(); go(); }
 const todayStats = q => ({ cuts: q.cuts, combo: q.best, multi: q.multi });
 function home() { if (g?.phase === 'play' && !g.two) vs.quit(todayStats(g.sides[0])); session++; g = null; meter.leave(); mode.cam = false; stopCamera(); show('start'); }
@@ -267,6 +268,7 @@ function hud() {
     const m = L.multOf(s.chain); put('c' + i, s.chain > 2 ? `${s.chain}번 연속${m > 1 ? ` ${m}배` : ''}` : '', v => { e.querySelector('.chain').textContent = v; });
     put('g' + i, (s.fever ? s.fever / R.fever : s.gauge).toFixed(2), v => { e.querySelector('.gauge u').style.transform = `scaleX(${v})`; }); put('f' + i, `side${s.fever ? ' fever' : ''}${s.stun ? ' stun' : ''}`, v => { e.className = v; });
   });
+  if (my.best && g.phase === 'play' && g.sides[0].score > my.best && !my.passed) { my.passed = true; pop('최고 기록 돌파!', g.W / 2, g.H * 0.3, 0.12, '#ffd80f', 1.4); play('gold'); fx.burst('fever', 600); vibrate([30, 30, 60]); } // 판 도중에 내 기록을 넘는 순간
   const sec = Math.ceil(g.left); put('sec', sec, v => { $('timer').textContent = v; if (g.phase === 'play' && v <= 5 && v) play('count'); }); put('hurry', sec <= 10 && g.phase === 'play', v => $('timer').classList.toggle('hurry', v));
   if (g.boss) put('boss', (g.boss.hp / g.boss.max).toFixed(2), v => { $('bossBar').querySelector('u').style.transform = `scaleX(${v})`; });
   const t = performance.now(); let hint = '';
@@ -311,7 +313,7 @@ async function over() {
   }
   for (const q of s) q.stun = 0; // 마지막에 폭탄 맞은 사람도 "한 판 더" 상자를 벨 수 있게
   notice('끝!', 'hot', 1000); play(fresh || g.two ? 'win' : 'land'); await new Promise(ok => setTimeout(ok, 1100)); if (id !== session || g !== game) return;
-  $('overNext').textContent = next; if (g.two) vs.skip(); else vs.end(todayStats(s[0]), s[0].score); g.items = []; show('over'); paper.show({ link: g.two ? null : vs.link, game: 'slice', title: '손칼 베기', kind: 'award', rank, points, text, stat: stat.join(', ') });
+  $('overNext').textContent = next; if (g.two) vs.skip(); else vs.end(todayStats(s[0]), s[0].score); g.items = []; show('over'); nextGame('slice', g.two ? 2 : 1); if (fresh) cheer($('over').querySelector('.sheet')); paper.show({ link: g.two ? null : vs.link, game: 'slice', title: '손칼 베기', kind: 'award', rank, points, text, stat: stat.join(', ') });
   // 종이가 안 가리는 자리에 "한 판 더" 상자 (둘이 할 때도 하나, 누구든 베면 됨)
   const sheet = $('over').querySelector('.sheet'), side = sheet.offsetLeft > 40, fw = side ? sheet.offsetLeft : w, fh = side ? h : sheet.offsetTop; // 올라오는 움직임과 상관없는 자리
   L.signs(g, 'again', fh * 0.52 / h); g.items.length = 1; const o = g.items[0]; o.x = fw / 2 / S; o.any = true; o.r = Math.min(o.r, Math.min(fw, fh) * 0.4 / S);

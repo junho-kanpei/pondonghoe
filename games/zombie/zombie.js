@@ -13,6 +13,7 @@ import { Challenge } from '../../common/challenge.js';
 import { soundButton } from '../../common/screens.js';
 import { Paper } from '../../common/award.js';
 import * as L from './logic.js';
+import { camPlayed, cheer, isCamError, nextGame, offerNoCam, room as camRoom, roomOn, roomTurn } from '../../common/cam.js';
 
 const $ = id => document.getElementById(id);
 const video = $('video'), body = document.body;
@@ -39,12 +40,13 @@ function show(name) {
 function waiting(title, text = '', { code = '', retry = false } = {}) {
   $('waitTitle').textContent = title; $('waitText').textContent = text;
   $('roomCode').textContent = code; $('roomCode').hidden = !code;
-  $('btnRetry').hidden = !retry; invite.show(code);
+  $('btnRetry').hidden = !retry; invite.show(code); offerNoCam(false);
   if (retry) $('waitLoad').textContent = '';
   show('wait');
 }
 const num = n => Math.round(n).toLocaleString('ko-KR');
-const record = duo => { try { return JSON.parse(store.get(duo ? 'zombieBest2' : 'zombieBest1')) || { score: 0, wave: 0 }; } catch { return { score: 0, wave: 0 }; } };
+const bestKey = duo => duo ? 'zombieBest2' : roomOn() ? 'zombieBestNoCam' : 'zombieBest1'; // 카메라 없이 한 기록은 따로
+const record = duo => { try { return JSON.parse(store.get(bestKey(duo))) || { score: 0, wave: 0 }; } catch { return { score: 0, wave: 0 }; } };
 function drawStart() {
   const r = record(false);
   $('record').textContent = r.score ? `내 최고 ${num(r.score)}점(${r.wave}번째 파도). ` : '';
@@ -78,7 +80,7 @@ async function goFullscreen() {
 // 내 휴대폰에서 좀비가 나와도 되는 범위
 const myArc = () => (sensor ? (seated ? 1.05 : Math.PI) : world.half * 0.68);
 
-async function begin(kind) {
+async function begin(kind, nocam = false) {
   unlockAudio();
   const code = $('code').value.trim();
   if (kind === 'guest' && !/^\d{4}$/.test(code)) {
@@ -89,7 +91,7 @@ async function begin(kind) {
   const motion = askMotion(); // 버튼을 누른 바로 이 순간에 물어봐야 함 (iPhone)
   $('code').blur();
   const id = ++session, alive = () => id === session;
-  mode = kind; me = kind === 'guest' ? 1 : 0; peerReady = selfReady = playing = palAway = false; game = view = null; palArc = Math.PI;
+  mode = kind; me = kind === 'guest' ? 1 : 0; peerReady = selfReady = playing = palAway = false; game = view = null; palArc = Math.PI; camRoom(nocam && kind === 'solo');
   net?.close(); room?.close(); net = room = null;
   const together = '나란히 서서 둘이 같은 쪽을 봐 주세요. 준비되면 바로 시작해요.';
   const handlers = {
@@ -119,10 +121,10 @@ async function begin(kind) {
   };
   try {
     $('waitLoad').textContent = '';
-    waiting('카메라를 켤게요', '물어보면 "허용"을 눌러 주세요.');
+    if (roomOn()) waiting('곧 시작해요'); else waiting('카메라를 켤게요', '물어보면 "허용"을 눌러 주세요. 영상은 이 휴대폰 안에서만 쓰고, 어디에도 보내지 않아요.');
     const allowed = await motion;
     goFullscreen();
-    if (cameraDead(video)) await startCamera(video);
+    if (!roomOn() && cameraDead(video)) await startCamera(video);
     if (!alive()) return;
     keepAwake();
     waiting(kind === 'solo' ? '곧 시작해요' : '연결하고 있어요');
@@ -138,10 +140,12 @@ async function begin(kind) {
     if (!alive()) return;
     session++; net?.close(); room?.close(); net = room = null;
     waiting('시작하지 못했어요', e.message, { retry: true });
+    // 카메라를 못 켰으면: 혼자 하기는 그림 방에서 카메라 없이도 됨
+    if (isCamError(e)) { if (kind !== 'solo') $('waitText').textContent += ' 혼자 하기는 카메라 없이도 돼요.'; offerNoCam(true, () => { lastKind = 'solo'; begin('solo', true); }); }
   }
 }
 function home() {
-  session++; playing = false; mode = null; meter.leave();
+  session++; playing = false; mode = null; meter.leave(); camRoom(false);
   net?.close(); room?.close(); net = room = game = view = null;
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   show('start');
@@ -158,7 +162,7 @@ function onData(m) {
     else if (m.t === 'mash') L.mash(game, 1);
     else if (m.t === 'pick') emit(L.pick(game, 1, m.k));
   } else if (m.t === 'empty') meter.friendEmpty();
-  else if (m.t === 'start') { meter.start({ guest: true }); resetLocal(); sync(m.state, []); }
+  else if (m.t === 'start') { meter.start({ guest: true }); camPlayed('zombie'); resetLocal(); sync(m.state, []); }
   else if (m.t === 'state' && my) sync(m.state, m.events);
 }
 // 내가 한 일을 규칙 계산하는 쪽으로
@@ -182,6 +186,7 @@ function resetLocal() {
 }
 function startGame() {
   if (!meter.start()) return;
+  camPlayed('zombie');
   game = L.newGame({ players: mode === 'solo' ? 1 : 2, arc: Math.min(myArc(), palArc), rand: mode === 'solo' ? vs.begin(!sensor ? 'f' : seated ? 's' : 'a') : Math.random });
   resetLocal();
   const s = L.snapshot(game);
@@ -435,7 +440,7 @@ function drawArrows(t) {
 // ───────── 끝 ─────────
 function saveRecord() {
   const duo = mode !== 'solo', old = record(duo), score = total(), fresh = score > old.score;
-  if (fresh) store.set(duo ? 'zombieBest2' : 'zombieBest1', JSON.stringify({ score, wave: view.wave }));
+  if (fresh) store.set(bestKey(duo), JSON.stringify({ score, wave: view.wave }));
   return { old, score, fresh };
 }
 async function gameOver() {
@@ -451,10 +456,10 @@ async function gameOver() {
   $('overNext').textContent = (fresh ? '새 최고 기록! ' : '') + (next ? `${next[1]}까지 ${num(next[0] - score)}점` : '가장 높은 이름이에요!');
   if (mode === 'solo') vs.end({ heads: p.heads, kills: p.kills, wave: view.wave }, score); else vs.skip();
   $('btnAgain').disabled = false; $('btnAgain').textContent = '한 판 더';
-  show('over'); $('over').scrollTop = 0;
+  show('over'); $('over').scrollTop = 0; nextGame('zombie', mode === 'solo' ? 1 : 2); if (fresh) cheer();
   paper.show({ link: mode === 'solo' ? vs.link : null, game: 'zombie', title: '좀비 막기', kind: 'award', rank: L.RANKS[k][1], points: `${num(score)}점`,
     text: !p.kills ? `위 사람은 ${name}에게 당하는 순간까지 좀비를 한 마리도 해치지 않은 평화주의자이기에 이 상장을 드립니다.` : `위 사람은 ${view.wave}번째 파도까지 좀비 ${p.kills}마리를 막아 이웃의 단잠을 지키다 ${name}에게 당했기에 이 상장을 드립니다.`,
-    stat: (pal ? `친구가 잡은 좀비 ${pal.kills}마리, ` : '') + `머리 ${p.heads}번, 명중 ${rate}%, 최고 ${p.best}연속` + (fresh || !old.score ? '' : `, 최고 기록 ${num(old.score)}점`) });
+    stat: (roomOn() ? '카메라 없이, ' : '') + (pal ? `친구가 잡은 좀비 ${pal.kills}마리, ` : '') + `머리 ${p.heads}번, 명중 ${rate}%, 최고 ${p.best}연속` + (fresh || !old.score ? '' : `, 최고 기록 ${num(old.score)}점`) });
   // 쏘느라 연타하던 손가락이 단추를 누르지 않게 잠깐 잠금
   $('over').style.pointerEvents = 'none';
   setTimeout(() => { $('over').style.pointerEvents = ''; }, 800);
@@ -480,6 +485,7 @@ function loop(t) {
   freeze = Math.max(0, freeze - real); slowmo = Math.max(0, slowmo - real);
   const dt = paused() ? 0 : real * (freeze > 0 ? 0.08 : slowmo > 0 ? 0.35 : 1);
   if (sensor) world.look(heading.update(real)); else world.look(heading.off.identity());
+  if (roomOn()) { const d = world.dir(...center()); roomTurn(yawOf(d), Math.asin(Math.max(-1, Math.min(1, d.y))), innerWidth / 2 / Math.tan(world.half)); }
   const pal = view.p[1 - me], help = pal?.down && !view.p[me].down ? { yaw: pal.downYaw, k: pal.saved } : null;
   world.update(dt, t / 1000, help);
   gun.r.clear(); world.draw(); gun.r.clearDepth();
@@ -581,7 +587,7 @@ $('btnAgain').onclick = () => {
 };
 // 다른 앱에 다녀오면 카메라를 다시 켬 (iPhone)
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden || !video.srcObject) return;
+  if (document.hidden || !video.srcObject || roomOn()) return;
   keepAwake();
   try { if (cameraDead(video)) await startCamera(video); else await video.play(); }
   catch (e) { meter.undo(); if (playing) notice('카메라가 꺼졌어요', 'bad', 3000); else console.info(e.message); }

@@ -25,12 +25,25 @@
   .top > * { margin: 0; min-width: 0; min-height: 66px; padding: 6px 14px 8px; border: 0; border-radius: 16px; display: grid; align-content: center; justify-items: start; gap: 5px; text-align: left; cursor: pointer; }
   .top b { font: 400 25px/1 var(--p-title); letter-spacing: -.02em; white-space: nowrap; } .top span { font: 800 16px/1.1 var(--p-label); }
   /* 인원 고르기: 고르면 아래 목록과 "아무거나"가 그 인원에 맞게 바뀜 */
-  .top #many { grid-column: 1 / -1; min-height: 44px; padding: 3px; border-radius: 12px; display: flex; gap: 0; background: rgb(255 255 255 / .2); cursor: auto; } #many button { flex: 1 1 0; min-width: 0; min-height: 40px; border: 0; border-radius: 9px; background: none; color: #fff; padding: 0 0 3px; font: 800 18px/1 var(--p-label); white-space: nowrap; cursor: pointer; } #many button[aria-checked=true] { background: #fff; color: var(--p-ink); }
+  .top #many { grid-column: 1 / -1; min-height: 44px; padding: 3px; border-radius: 12px; display: flex; gap: 0; background: rgb(255 255 255 / .2); cursor: auto; } #many button { flex: 1 1 0; min-width: 0; min-height: 40px; border: 0; border-radius: 9px; background: none; color: #fff; padding: 0 0 3px; font: 800 clamp(15px, 4.6vw, 18px)/1 var(--p-label); letter-spacing: -.02em; white-space: nowrap; cursor: pointer; } #many button[aria-checked=true] { background: #fff; color: var(--p-ink); }
   a.go .pill[hidden] { display: none; } a.go .pill { display: inline-block; font-style: normal; margin-left: 5px; padding: 1px 6px 3px; border-radius: 6px; background: var(--p-ink); color: #fff; font-size: 14px; line-height: 1; vertical-align: 1px; }
+  /* 처음 온 손님에게만 한 번: 쓰는 법 세 마디 */
+  #hello { margin: 0 var(--p-sr) 10px var(--p-sl); padding: 8px 8px 8px 12px; border-radius: 14px; background: #fff; color: var(--p-ink); display: flex; align-items: center; gap: 8px; } #hello[hidden] { display: none; }
+  #hello ol { flex: 1; min-width: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 10px; font: 800 16px/1.15 var(--p-label); } #hello li { display: flex; align-items: center; gap: 5px; white-space: nowrap; } #hello li b { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--p-blue); color: #fff; display: grid; place-content: center; font: 800 13px/1 var(--p-label); padding-bottom: 1px; }
+  #helloOk { flex: none; min-height: 44px; padding: 0 12px 2px; border: 0; border-radius: 10px; background: var(--p-ink); color: #fff; font: 800 16px/1 var(--p-label); cursor: pointer; }
+  /* 맨 위 한 줄: 추천·찜·하던 게임. 옆으로 밀어 봄 */
+  #shelf { margin: 2px 0 12px; } #shelf h2 { font: 800 18px/1 var(--p-label); padding: 0 var(--p-sr) 8px var(--p-sl); }
+  #shelf ol { list-style: none; display: flex; gap: 8px; overflow-x: auto; padding: 0 var(--p-sr) 0 var(--p-sl); scroll-snap-type: x proximity; scroll-padding-left: var(--p-sl); scrollbar-width: none; -webkit-overflow-scrolling: touch; } #shelf ol::-webkit-scrollbar { display: none; }
+  #shelf li { position: relative; flex: 0 0 148px; height: 94px; border-radius: 14px; background: var(--p-lane); overflow: hidden; scroll-snap-align: start; }
+  a.pick { position: absolute; inset: 0; padding: 10px 6px 9px 12px; display: flex; flex-direction: column; gap: 5px; color: var(--p-ink); text-decoration: none; } a.pick > * { position: relative; z-index: 1; }
+  a.pick b { font: 400 20px/1 var(--p-title); letter-spacing: -.03em; white-space: nowrap; } a.pick em { font: 800 14.5px/1 var(--p-label); font-style: normal; }
+  a.pick i { align-self: flex-start; margin-top: auto; padding: 2px 7px 4px; border-radius: 6px; background: var(--p-ink); color: #fff; font: 800 13.5px/1 var(--p-label); font-style: normal; }
+  a.pick img { position: absolute; z-index: 0; right: -4px; bottom: -5px; height: 60px; aspect-ratio: 1; pointer-events: none; } a.pick:focus-visible { outline-offset: -5px; }
   #any { background: var(--p-yellow); color: var(--p-ink); } #any:active { background: #eec000; }
   /* 분류 단추: 밀어도 위에 붙어 있음 */
   #cats { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; padding: max(8px, env(safe-area-inset-top)) var(--p-sr) 8px var(--p-sl); background: var(--p-blue); }
-  #cats button { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 2px 6px 5px; border: 0; border-radius: 11px; background: rgb(255 255 255 / .2); color: #fff; font: 800 18px/1 var(--p-label); white-space: nowrap; cursor: pointer; } #cats button[aria-current=true] { background: #fff; color: var(--p-ink); }
+  #cats { overflow-x: auto; scrollbar-width: none; } #cats::-webkit-scrollbar { display: none; }
+  #cats button { flex: 1 0 auto; min-width: 0; min-height: 44px; padding: 2px 6px 5px; border: 0; border-radius: 11px; background: rgb(255 255 255 / .2); color: #fff; font: 800 18px/1 var(--p-label); white-space: nowrap; cursor: pointer; } #cats button[aria-current=true] { background: #fff; color: var(--p-ink); }
   #list { flex: 1; } #list section { scroll-margin-top: calc(max(8px, env(safe-area-inset-top)) + 52px); }
   #list h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 12px var(--p-sr) 13px var(--p-sl); font: 400 27px/1.1 var(--p-title); letter-spacing: -.02em; } #list h2 span { font: 800 17px/1.1 var(--p-label); letter-spacing: 0; }
   #list ol { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--p-line); background: #fff; border-block: var(--p-line) solid #fff; }
@@ -52,10 +65,12 @@
   .any .play { flex: 1 1 100%; min-height: 66px; font-size: 27px; } .any .play[aria-disabled] { opacity: .45; } .any .again { flex: 1; }
   /* 세로: 오늘의 종목은 두 줄로 낮게. 첫 화면에 게임이 더 보이게 */
   @media (orientation: portrait) { .p-today { margin-bottom: 8px; } .p-today a { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 5px 8px; padding: 9px 8px 10px 12px; } .p-today b { font-size: 21px; } .p-today a > span { grid-column: 1 / -1; font-size: 17px; } .p-today button { gap: 5px; padding: 6px 10px; } .p-today .dots { width: 76px; gap: 3px; } .p-today .dots i { width: 13px; height: 13px; border-width: 2px; } .p-today.done a { grid-template-columns: minmax(0, 1fr); gap: 3px; } }
-  @media (max-width: 340px) { header h1 { font-size: 50px; } #cats button { font-size: 16px; padding-inline: 3px; } #cats { gap: 4px; } .top b { font-size: 22px; } .top span { font-size: 14.5px; } a.go b { font-size: 21px; } a.go span { font-size: 12.5px; } a.go img { height: 70px; } a.go em { font-size: 15px; } }
+  @media (max-width: 340px) { header h1 { font-size: 50px; } #shelf li { flex-basis: 134px; height: 88px; } a.pick b { font-size: 18px; } a.pick img { height: 52px; } #cats button { font-size: 16px; padding-inline: 3px; } #cats { gap: 4px; } .top b { font-size: 22px; } .top span { font-size: 14.5px; } a.go b { font-size: 21px; } a.go span { font-size: 12.5px; } a.go img { height: 70px; } a.go em { font-size: 15px; } }
   @media (orientation: landscape) and (max-height: 560px) {
     header { padding-top: 8px; padding-bottom: 8px; align-items: center; } header h1 { font-size: 46px; } header p { display: none; }
     .p-today { position: absolute; top: 8px; left: calc(var(--p-sl) + 150px); right: calc(var(--p-sr) + 150px); margin: 0; border-radius: 12px; height: 46px; } .p-today a { display: flex; align-items: center; gap: 9px; padding: 0 8px 0 10px; white-space: nowrap; overflow: hidden; } .p-today .dots { display: none; } .p-today small { flex: none; } .p-today b { font-size: 19px; } .p-today a > span { font-size: 16px; overflow: hidden; text-overflow: ellipsis; } .p-today button { min-width: 72px; padding: 0 12px; }
+    #hello { margin-bottom: 6px; padding: 2px 4px 2px 12px; border-radius: 12px; } #helloOk { min-height: 44px; }
+    #shelf { margin: 0 0 4px; display: flex; align-items: center; } #shelf h2 { flex: none; padding: 0 10px 2px var(--p-sl); font-size: 16px; } #shelf ol { flex: 1; min-width: 0; padding-left: 0; } #shelf li { height: 56px; flex-basis: 138px; } a.pick { padding: 7px 6px 6px 10px; gap: 0; } a.pick em { display: none; } a.pick b { font-size: 18px; } a.pick img { height: 44px; }
     .top { margin-bottom: 4px; grid-template-columns: 1.25fr 1fr 1fr; } .top #many { grid-column: auto; padding: 3px; gap: 0; } .top > * { min-height: 46px; display: flex; justify-content: flex-start; align-items: center; gap: 10px; } .top b { font-size: 22px; }
     #list ol { display: flex; flex-wrap: wrap; } #list li { flex: 1 1 190px; } #list li, #list li:last-child:nth-child(odd) { grid-column: auto; } #list li:nth-child(odd) a.go { padding-left: 14px; } #list li:first-child a.go { padding-left: var(--p-sl); } #list li:last-child:nth-child(odd) a.go span { max-width: 9.5em; } #list li:last-child:nth-child(odd) a.go img { height: 82px; right: -3px; } #list h2 { padding-block: 8px 9px; font-size: 24px; } a.go b { font-size: 23px; }
     .any .p-seg button { min-height: 40px; } dialog.any[open] { gap: 9px; } .limit.any h2 { font-size: 30px; } .slot { min-height: 98px; margin: 0; } .slot img { width: 92px; height: 92px; } .slot { grid-template-columns: 92px minmax(0, 1fr); } .any .play { flex: 2; min-height: 52px; font-size: 22px; }
@@ -68,10 +83,12 @@
   <div><h1 id="logo">폰동회</h1><p id="slogan"></p></div>
   <span id="left" class="p-tag" hidden></span>
 </header>
+<aside id="hello" hidden><ol><li><b>1</b>몇 명인지 누르고</li><li><b>2</b>게임을 고르면</li><li><b>3</b>폰 하나로 다 같이!</li></ol><button id="helloOk" type="button">알겠어요</button></aside>
 <div class="top"><div id="many" role="radiogroup" aria-label="몇 명이에요?"></div><button id="any" type="button"><b>아무거나</b><span id="anySay">인원만 고르면 끝</span></button>
 <a id="party" class="p-party-go" href="games/party/index.html"><b>모임 대회</b><span id="partySay">2~6명, 3종목</span></a></div>
+<section id="shelf" aria-labelledby="shelfT" hidden><h2 id="shelfT"></h2><ol data-strip></ol></section>
 <section id="today" class="p-today" aria-label="오늘의 종목"></section>
-<nav id="cats" aria-label="게임 분류"></nav>
+<nav id="cats" aria-label="게임 분류" data-strip></nav>
 <div id="list"></div>
 <footer><p class="safe">영상은 휴대폰 밖으로 안 나가요</p><button id="install" class="p-text" hidden>홈 화면에 추가</button><a class="p-text" href="privacy.html">개인정보 안내</a><a class="p-text" href="about.html">앱 정보</a></footer>
 <script type="module">
@@ -82,36 +99,47 @@
   import { BRAND } from './common/brand.js';
   import { badge } from './common/limit-view.js';
   import { todayCard } from './common/daily-view.js';
-  import { best } from './common/records.js';
+  import { best, favs, plays, regulars } from './common/records.js';
   import { begun, finished, load } from './common/party.js';
   import { installButton, registerWorker } from './common/install.js';
   import { offerOutside } from './common/inapp.js';
   const $ = id => document.getElementById(id);
   document.title = $('logo').textContent = BRAND.name; $('slogan').textContent = BRAND.slogan;
   // 인원: 이번에 켜 둔 동안만 기억. 게임 안의 인원 칸(table)에도 같이 넣어 줌
-  const MANY = [[0, '전체'], [2, '2명'], [3, '3명'], [4, '4명'], [5, '5명'], [6, '6명~']];
+  const MANY = [[0, '전체'], [1, '혼자'], [2, '2명'], [3, '3명'], [4, '4명'], [5, '5명'], [6, '6명~']];
   let many = 0, cats = []; try { many = +sessionStorage.many || 0; } catch { /* 저장 막힘 */ } if (!MANY.some(m => m[0] === many)) many = 0;
   // 분류마다 두 줄씩. 위 단추를 누르면 그 분류로
   function draw() {
     const l = many ? fit(ALL, many) : ALL; cats = CATS.map(c => ({ ...c, games: l.filter(g => g.cat === c.id) })).filter(c => c.games.length);
-    $('many').replaceChildren(...MANY.map(([v, t]) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.setAttribute('role', 'radio'); x.setAttribute('aria-checked', String(v === many)); x.onclick = () => { many = v; try { sessionStorage.many = v; if (v) { let s = null; try { s = JSON.parse(localStorage.table); } catch { /* 없음 */ } if (!(v === 6 && s?.count > 6)) localStorage.table = JSON.stringify({ ...s, count: v }); } } catch { /* 저장 막힘 */ } draw(); $('many').querySelector('[aria-checked=true]').focus(); }; return x; }));
-    $('anySay').textContent = many ? `${MANY.find(m => m[0] === many)[1].replace('~', ' 넘게')} 할 게임 뽑기` : '인원만 고르면 끝';
+    $('many').replaceChildren(...MANY.map(([v, t]) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.setAttribute('role', 'radio'); x.setAttribute('aria-checked', String(v === many)); x.onclick = () => { many = v; try { sessionStorage.many = v; if (v > 1) { let s = null; try { s = JSON.parse(localStorage.table); } catch { /* 없음 */ } if (!(v === 6 && s?.count > 6)) localStorage.table = JSON.stringify({ ...s, count: v }); } } catch { /* 저장 막힘 */ } draw(); $('many').querySelector('[aria-checked=true]').focus(); }; return x; }));
+    $('anySay').textContent = many ? `${many === 1 ? '혼자' : MANY.find(m => m[0] === many)[1].replace('~', ' 넘게')} 할 게임 뽑기` : '인원만 고르면 끝';
     $('list').innerHTML = cats.map(c => `<section id="cat-${c.id}" aria-labelledby="h-${c.id}"><h2 id="h-${c.id}">${c.title}<span>${c.say}</span></h2><ol>${c.games.map(g => `<li id="${g.id}" data-g="${g.id}"${g.color ? ` style="--p-lane:var(--p-${g.color})"` : ''}><a class="go" href="${g.path}"><b>${g.title}</b><span data-desc="${g.desc}"></span><em>${g.who}<br>${g.time}<i class="pill" hidden></i></em><img src="${g.art}" alt=""></a></li>`).join('')}</ol></section>`).join('');
     $('cats').innerHTML = cats.map(c => `<button type="button" data-cat="${c.id}">${c.short}</button>`).join('');
-    records(); here();
+    records(); here(); shelf();
+  }
+  // 맨 위 한 줄: 처음이면 추천, 해 봤으면 찜·하던 게임 먼저 (고른 인원에 맞는 것만)
+  function shelf() {
+    const l = many ? fit(ALL, many) : ALL, by = id => l.find(g => g.id === id), seen = seenGames(), p = plays(), f = favs();
+    const mine = regulars().map(by).filter(Boolean).slice(0, 6), pool = FIRST.some(by) ? FIRST.map(by) : l /* 추천이 하나도 안 맞는 인원(혼자)이면 되는 것 아무거나 */, rec = pool.filter(g => g && !mine.includes(g) && !seen.includes(g.id)).slice(0, 8 - mine.length), all = [...mine, ...rec];
+    const tag = g => (f.includes(g.id) ? '♥ 찜' : seen.includes(g.id) ? '방금 함' : p[g.id]?.[0] >= 3 ? `${p[g.id][0]}판 함` : p[g.id] ? '해 본 것' : '추천');
+    $('shelf').hidden = !all.length; $('shelfT').textContent = mine.length ? '또 할 게임' : many === 1 ? '혼자면 이것부터' : many ? `${MANY.find(m => m[0] === many)[1].replace('~', ' 넘게')}이면 이것부터` : '처음이면 이것부터';
+    $('shelf').querySelector('ol').innerHTML = all.map(g => `<li data-g="${g.id}"${g.color ? ` style="--p-lane:var(--p-${g.color})"` : ''}><a class="pick" href="${g.path}"><b>${g.title}</b><em>${g.who}, ${g.time}</em><i>${tag(g)}</i><img src="${g.art}" alt=""></a></li>`).join('');
   }
   $('cats').onclick = e => { const b = e.target.closest('button'); if (b) $(`cat-${b.dataset.cat}`).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
   const here = () => { const y = $('cats').getBoundingClientRect().bottom + 40, end = scrollY + innerHeight >= document.documentElement.scrollHeight - 4 && scrollY > 0; let now = cats[0].id; for (const c of cats) if ($(`cat-${c.id}`).getBoundingClientRect().top <= y) now = c.id; if (end) now = cats.at(-1).id; for (const b of $('cats').children) b.setAttribute('aria-current', String(b.dataset.cat === now)); };
   addEventListener('scroll', here, { passive: true }); addEventListener('resize', here);
   $('any').onclick = () => openAny(ALL); if (location.hash === '#any') { history.replaceState(null, '', location.pathname + location.search); openAny(ALL); }
   // 해 본 종목은 설명 대신 내 최고 기록
-  const records = () => { const open = left() === Infinity ? [] : openGames(), seen = seenGames(); document.querySelectorAll('#list li').forEach(li => { const p = li.querySelector('.pill'), t = open.includes(li.id) ? '무료' : FIRST.includes(li.id) && !seen.includes(li.id) && !best(li.id) ? '추천' : ''; p.textContent = t; p.hidden = !t; const s = li.querySelector('span'), b = best(li.id); s.textContent = b || s.dataset.desc; s.classList.toggle('best', !!b); }); };
+  const records = () => { const open = left() === Infinity ? [] : openGames(), seen = seenGames(); document.querySelectorAll('#list li').forEach(li => { const p = li.querySelector('.pill'), t = open.includes(li.id) ? '무료' : favs().includes(li.id) ? '찜' : FIRST.includes(li.id) && !seen.includes(li.id) && !best(li.id) ? '추천' : ''; p.textContent = t; p.hidden = !t; const s = li.querySelector('span'), b = best(li.id); s.textContent = b || s.dataset.desc; s.classList.toggle('best', !!b); }); };
   const party = () => { const s = load(); $('partySay').textContent = s && begun(s) && !finished(s) ? '하던 대회 이어 하기' : '2~6명, 3종목'; };
-  draw(); party(); addEventListener('pageshow', () => { records(); party(); }); todayCard($('today'), GAMES);
+  draw(); party(); addEventListener('pageshow', () => { records(); party(); shelf(); }); todayCard($('today'), GAMES);
   // 누른 종목만 다음 화면으로 이어지게 이름을 붙임 (뒤로 왔을 때 남지 않게 다시 지움)
   const name = (a, on) => { a.querySelector('img').style.viewTransitionName = on ? 'p-art' : ''; a.querySelector('b').style.viewTransitionName = on ? 'p-name' : ''; };
-  addEventListener('click', e => { const a = e.target.closest('a.go'); if (a) { document.querySelectorAll('a.go').forEach(x => name(x, x === a)); } });
-  addEventListener('pageshow', e => { if (e.persisted) document.querySelectorAll('a.go').forEach(x => name(x, false)); });
+  addEventListener('click', e => { const a = e.target.closest('a.go, a.pick'); if (a) { document.querySelectorAll('a.go, a.pick').forEach(x => name(x, x === a)); } });
+  addEventListener('pageshow', e => { if (e.persisted) document.querySelectorAll('a.go, a.pick').forEach(x => name(x, false)); });
+  // 처음 온 손님 안내: 한 번 닫거나 게임을 한 판이라도 하면 다시 안 나옴
+  const hello = () => { let seen = true; try { seen = !!localStorage.hello; } catch { /* 저장 막힘 */ } $('hello').hidden = seen || !!Object.keys(plays()).length || !!regulars().length; }; hello(); addEventListener('pageshow', hello);
+  $('helloOk').onclick = () => { try { localStorage.hello = 1; } catch { /* 저장 막힘 */ } $('hello').hidden = true; };
   badge($('left')); installButton($('install')); registerWorker(); offerOutside();
 </script>
 </body>

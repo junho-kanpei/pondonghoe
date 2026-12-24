@@ -13,6 +13,7 @@ import { soundButton } from '../../common/screens.js';
 import { Paper, ro, save as saveFile, shareable } from '../../common/award.js';
 import { Series } from '../../common/series.js';
 import * as L from './logic.js';
+import { camPlayed, cheer, isCamError, nextGame, offerNoCam } from '../../common/cam.js';
 
 const R = L.RULES, $ = id => document.getElementById(id), video = $('video');
 const fx = new Fx({ stage: $('stage'), floats: $('floats'), flash: $('flash') });
@@ -34,7 +35,7 @@ function show(name) {
 function waiting(title, text = '', { code = '', retry = false } = {}) {
   $('waitTitle').textContent = title; $('waitText').textContent = text;
   $('roomCode').textContent = code; $('roomCode').hidden = !code;
-  $('btnRetry').hidden = !retry; $('waitLoad').textContent = ''; invite.show(code);
+  $('btnRetry').hidden = !retry; $('waitLoad').textContent = ''; invite.show(code); offerNoCam(false);
   show('wait');
 }
 let noticeTimer;
@@ -84,7 +85,7 @@ async function begin(kind) {
     },
   };
   try {
-    waiting('카메라를 켤게요', '물어보면 "허용"을 눌러 주세요.');
+    waiting('카메라를 켤게요', '물어보면 "허용"을 눌러 주세요. 영상은 이 휴대폰 안에서만 쓰고, 어디에도 보내지 않아요.');
     if (cameraDead(video)) { light = new LightMeter(); await startCamera(video); }
     if (!alive()) return;
     keepAwake();
@@ -108,6 +109,7 @@ async function begin(kind) {
     if (!alive()) return;
     session++; dropNet();
     waiting('시작하지 못했어요', e.message, { retry: true });
+    if (isCamError(e) && !party.on) offerNoCam(true); // 이 게임은 카메라가 꼭 필요함 → 카메라 없는 게임으로 가는 길
   }
 }
 function home() { session++; S = null; mode = null; meter.leave(); dropNet(); torch(false); show('start'); }
@@ -115,7 +117,8 @@ function home() { session++; S = null; mode = null; meter.leave(); dropNet(); to
 // ───────── 한 판 ─────────
 function startGame() {
   if (!meter.start({ guest: mode === 'guest' })) return false;
-  S = { phase: 'count', left: 2.4, limit: 1, count: 0, n: 0, step: 0, score: 0, shown: 0, combo: 0, bestCombo: 0, lives: R.lives, passes: R.passes, recent: [], last: '', told: new Set(), views: {}, photos: [], found: 0, tries: 0, rainbow: null, lock: 0, duel: [0, 0], startedAt: 0, quit: 0, fresh: [], behind: 0, wrong: 0, times: [], accs2: [], rnd: solo() ? vs.begin('a') : Math.random };
+  camPlayed('color');
+  S = { phase: 'count', left: 2.4, limit: 1, count: 0, n: 0, step: 0, score: 0, shown: 0, combo: 0, bestCombo: 0, lives: R.lives, passes: R.passes, recent: [], last: '', told: new Set(), views: {}, photos: [], found: 0, tries: 0, rainbow: null, lock: 0, duel: [0, 0], startedAt: 0, quit: 0, fresh: [], behind: 0, wrong: 0, times: [], accs2: [], rnd: solo() ? vs.begin('a') : Math.random, best: solo() && !party.on ? +store.get('colorBest') || 0 : 0, passedBest: false };
   series.next(); if (!solo()) $('hint').textContent = series.before(me);
   $('slab').innerHTML = ''; $('floats').textContent = ''; $('notice').textContent = ''; if (solo()) $('hint').textContent = '';
   $('snap').hidden = $('drops').hidden = true;
@@ -126,6 +129,7 @@ function startGame() {
 function drawHud(lost = -1) {
   $('lives').innerHTML = Array.from({ length: R.lives }, (_, i) => heart(i === lost ? 'off lose' : i < S.lives ? '' : 'off')).join('');
   if ($('score').textContent !== S.score.toLocaleString()) { $('score').textContent = S.score.toLocaleString(); $('score').className = ''; void $('score').offsetWidth; $('score').className = 'up'; }
+  if (S.best && S.score > S.best && !S.passedBest) { S.passedBest = true; fx.float('최고 기록 돌파!'); sfx.claim(); vibrate([30, 30, 60]); } // 판 도중에 내 기록을 넘는 순간
   const x = L.multFor(S.combo);
   $('combo').textContent = S.combo > 1 ? `${S.combo}연속${x > 1 ? ` ×${x}` : ''}` : '';
   for (const [id, who] of [['myPips', me], ['foePips', 1 - me]]) $(id).innerHTML = Array.from({ length: R.duelWin }, (_, i) => `<u class="${i < S.duel[who] ? 'on' : ''}"></u>`).join('');
@@ -311,7 +315,7 @@ function over() {
   const mine = S;
   S.phase = 'over'; meter.end({ friend: !solo() });
   const won = S.duel[me] >= R.duelWin; if (!solo()) series.add(won ? me : 1 - me);
-  const d = { game: 'color', title: '색깔 사냥', kind: 'award' };
+  const d = { game: 'color', title: '색깔 사냥', kind: 'award' }; let fresh = false;
   if (solo()) {
     const best = +store.get('colorBest') || 0, rank = L.rankOf(S.score), rec = S.score > best;
     if (rec) store.set('colorBest', S.score);
@@ -319,7 +323,7 @@ function over() {
     d.text = S.found ? `위 사람은 온 집 안을 뒤져 색깔 ${S.found}개를 찾아내고 하나도 제자리에 두지 않았기에 이 상장을 드립니다.` : '위 사람은 시간이 다 가도록 색깔에 흔들리지 않고 제자리를 지켰기에 이 상장을 드립니다.';
     d.stat = `가장 길게 ${S.bestCombo}연속` + (S.fresh.length ? `, 새로 모은 색: ${S.fresh.map(k => HUES[k].name).join(', ')}` : '') + (rec || !best ? '' : `, 최고 기록 ${best.toLocaleString()}점`);
     $('overNext').textContent = (rec && best ? '새 최고 기록! ' : '') + (rank.next ? `${rank.next}까지 ${rank.need.toLocaleString()}점` : '더 올라갈 곳이 없어요!');
-    rec && S.score ? sfx.win() : sfx.land();
+    rec && S.score ? sfx.win() : sfx.land(); fresh = rec && S.score > 0;
   } else {
     const [a, b] = [S.duel[me], S.duel[1 - me]]; d.points = `${a} : ${b}`;
     if (won) { Object.assign(d, L.winTitle({ win: a, lose: b, behind: S.behind, times: S.times, accs: S.accs2, wrong: S.wrong })); d.stat = series.total(me); }
@@ -342,7 +346,7 @@ function over() {
   $('btnSave').disabled = $('btnShare').disabled = false;
   torch(false);
   d.photo = mosaic(S.photos);
-  show('over'); $('over').scrollTop = 0; paper.show(d);
+  show('over'); $('over').scrollTop = 0; paper.show(d); nextGame('color', solo() ? 1 : 2); if (fresh || (!solo() && won)) cheer();
   prepare();
   // 연타하던 손가락이 단추를 누르지 않게 잠깐 잠금
   $('over').style.pointerEvents = 'none'; setTimeout(() => { $('over').style.pointerEvents = ''; }, 700);
@@ -470,7 +474,8 @@ function hunting(dt, now) {
   if (r.step.type === 'same' && !S.armed) { S.away = r.why === 'move' ? 0 : S.away + 1; if (S.away > 4) S.armed = true; }
   $('lensArc').style.strokeDasharray = `${r.acc} 100`;
   $('lens').classList.toggle('ok', r.pass);
-  $('hint').textContent = r.pass ? '지금 찍어!' : ['closer', 'dark', 'lamp', 'finger', 'move', 'lack', 'ban'].includes(r.why) ? whyText(r) : '';
+  // 처음 하는 사람의 첫 두 문제: 뭘 해야 하는지 한 줄
+  $('hint').textContent = r.pass ? '지금 찍어!' : ['closer', 'dark', 'lamp', 'finger', 'move', 'lack', 'ban'].includes(r.why) ? whyText(r) : solo() && S.n <= 2 && !S.tries && !+store.get('colorBest') ? '그 색 물건을 동그라미에 가득 담고 찰칵!' : '';
   if (r.pass && !was) { sfx.tick(); vibrate(15); }
 }
 let last = performance.now();

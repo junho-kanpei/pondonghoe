@@ -1,0 +1,16 @@
+#stage { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+.mb-say { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 76px; background: #fff; border: 6px solid var(--p-ink); border-radius: 20px; padding: 4px 14px 8px; min-width: 0; }
+.mb-say b { font: 400 clamp(22px, 6.9vw, 31px)/1.12 var(--p-title); letter-spacing: -.02em; text-wrap: balance; min-width: 0; overflow-wrap: anywhere; } .mb-pop { animation: mb-pop .2s var(--p-out); } @keyframes mb-pop { from { transform: scale(.7); opacity: 0; } }
+.mb-side { display: grid; justify-items: end; gap: 3px; } #stage .mb-clock { font: 400 34px/1 var(--p-title); font-variant-numeric: tabular-nums; animation: none; } .mb-hurry .mb-clock { color: var(--p-red); }
+.mb-flags { display: flex; gap: 5px; } .mb-flags i { width: 20px; height: 20px; border-radius: 50%; border: 4px solid var(--p-ink); } .mb-flags i.on { background: var(--p-red); }
+.mb-field { position: relative; min-height: 0; min-width: 0; border-radius: 22px; background: #0c8a48; box-shadow: inset 0 0 0 6px var(--p-ink); overflow: hidden; touch-action: none; }
+.mb-field i { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; }
+.mb-hole { background: var(--p-ink); box-shadow: inset 0 6px 0 #000; }
+.mb-goal { background: var(--p-yellow); border: 5px solid var(--p-ink); animation: mb-goal .7s ease-in-out infinite alternate; } .mb-goal::after { content: ""; position: absolute; left: 34%; top: 16%; width: 5px; height: 68%; margin-left: -2.5px; background: var(--p-ink); border-radius: 3px; } .mb-goal::before { content: ""; position: absolute; left: 34%; top: 16%; width: 46%; height: 36%; background: var(--p-red); border: 3px solid var(--p-ink); border-radius: 2px; box-sizing: border-box; }
+@keyframes mb-goal { to { box-shadow: 0 0 0 9px rgb(255 210 30 / .4); } }
+.mb-ball { background: #fff; border: 5px solid var(--p-ink); box-shadow: inset -5px -6px 0 #c9d3e6; z-index: 2; transition: scale .5s ease-in, opacity .5s; } .mb-ball.sunk { scale: .2; opacity: .3; }
+.mb-rest .mb-field { background: var(--p-yellow); } .mb-hurry .mb-say { background: var(--p-yellow); }
+#game .tb-count { background: rgb(15 169 88 / .93); }
+@media (max-height: 640px) and (orientation: portrait) { .mb-say { min-height: 60px; border-width: 5px; } .mb-say b { font-size: 20px; } #stage .mb-clock { font-size: 26px; } .mb-flags i { width: 16px; height: 16px; } }
+@media (orientation: landscape) and (max-height: 560px) { #stage { grid-template: minmax(0, 1fr) / 200px minmax(0, 1fr); gap: 12px; padding-top: 14px; } .mb-say { margin-top: 48px; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: start; } .mb-say b { font-size: 25px; } .mb-side { justify-items: start; grid-auto-flow: column; align-items: center; gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { .mb-pop, .mb-goal { animation: none !important; } }

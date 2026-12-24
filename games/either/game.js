@@ -23,10 +23,10 @@ window.__either = table({
       who.textContent = { same: '모두 한마음!', tie: '딱 반반!', win: rule === 'few' ? '적은 쪽은?' : '많은 쪽은?' }[r.kind]; say.textContent = { same: '벌칙 없음. 다음 질문으로!', tie: '이럴 땐 폰이 뽑아요', win: '두구두구' }[r.kind]; sfx.stamp(); vibrate(60);
       if (r.kind === 'same') sfx.win();
       if (r.kind === 'tie') { let lit = 0; for (let k = 0, stop = 8 + r.lose; k <= stop; k++) { lit = k % 2; cards.forEach((c, s) => c.classList.toggle('lit', s === lit)); sfx.tick(); await T.sleep(0.09 + 0.018 * k); } } else await T.sleep(1.1);
-      if (r.kind !== 'same') { cards.forEach((c, s) => { c.classList.remove('lit'); c.classList.add(s === r.lose ? 'lose' : 'safe'); }); who.textContent = `${q[r.lose]} 쪽 벌칙!`; who.classList.add('long'); say.textContent = '왜 골랐는지 한마디씩!'; sfx.hurt(); vibrate([80, 40, 160]); }
+      if (r.kind !== 'same') { cards.forEach((c, s) => { c.classList.remove('lit'); c.classList.add(s === r.lose ? 'lose' : 'safe'); }); who.textContent = `${q[r.lose]} 쪽 벌칙!`; who.classList.add('long'); say.textContent = r.side[r.lose].length === 1 ? `${T.players[r.side[r.lose][0]]}, 혼자만 골랐어요!` : '왜 골랐는지 한마디씩!'; sfx.hurt(); vibrate([80, 40, 160]); }
       const go = make('button', 'p-btn next', r.kind === 'same' ? '다음 질문' : '결과 보기'); go.type = 'button'; dots.replaceWith(go); let done = false; await T.sleep(0.5); T.on(go, 'click', () => { done = true; }); await T.loop(() => done);
       if (r.kind === 'same') continue;
-      const n = r.side.map(x => x.length); return { title: { tie: '딱 반반!', win: rule === 'few' ? '적은 쪽!' : '많은 쪽!' }[r.kind], who: r.side[r.lose], say: r.kind === 'tie' ? `${n[0]}대 ${n[1]}이라 폰이 뽑았어요.` : `"${q[r.lose]}" 고른 사람이 ${n[r.lose]}명이에요.` };
+      const n = r.side.map(x => x.length); return { title: { tie: '딱 반반!', win: n[r.lose] === 1 ? '혼자만!' : rule === 'few' ? '적은 쪽!' : '많은 쪽!' }[r.kind], who: r.side[r.lose], say: n[r.lose] === 1 && r.kind === 'win' ? `"${q[r.lose]}" 고른 사람은 딱 한 명. 이유를 들어 봐요.` : r.kind === 'tie' ? `${n[0]}대 ${n[1]}이라 폰이 뽑았어요.` : `"${q[r.lose]}" 고른 사람이 ${n[r.lose]}명이에요.` };
     }
   },
 });

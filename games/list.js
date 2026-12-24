@@ -21,3 +21,13 @@ export const ALL = [...TABLE, ...GAMES];
 export const fit = (games, n) => games.filter(g => g.people[0] <= n && g.people[1] >= n);
 // 방금 나온 것은 빼고 하나
 export function pickOne(games, n, last, rand = Math.random) { const l = fit(games, n), rest = l.filter(g => g.id !== last), from = rest.length ? rest : l; return from[Math.floor(rand() * from.length)] || null; }
+// 처음 온 모임에 먼저 권하는 게임(설명이 짧고 바로 웃긴 것). 메뉴의 "추천" 표시와 "다음 게임"이 같이 씀
+export const FIRST = ['bomb', 'guess', 'nunchi', 'fold', 'fake', 'laugh', 'pose'];
+// seen: 한 지 오래된 순서
+// 판이 끝난 뒤 권할 다음 게임: 인원에 맞고, 이 모임에서 아직 안 한 것 먼저(그중 추천 → 다른 분류 → 아무거나). can 으로 지금 할 수 있는 것만 거름
+export function nextGame(games, now, n, { seen = [], can = () => true, rand = Math.random } = {}) {
+  const l = fit(games, n).filter(g => g.id !== now && can(g.id)), cat = games.find(g => g.id === now)?.cat, fresh = l.filter(g => !seen.includes(g.id)), any = a => a[Math.floor(rand() * a.length)];
+  const first = fresh.filter(g => FIRST.includes(g.id)), other = fresh.filter(g => g.cat !== cat);
+  if (fresh.length) return any(first.length ? first : other.length ? other : fresh);
+  const old = [...l].sort((a, b) => seen.indexOf(a.id) - seen.indexOf(b.id)); return any(old.slice(0, Math.ceil(old.length / 2))) || null; // 다 해 봤으면 한 지 오래된 것
+}

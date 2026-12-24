@@ -1,5 +1,5 @@
 import { table, make, deck, sfx, synth, vibrate } from '../../common/table.js';
-import { GAP, TOPICS, fuse } from './logic.js';
+import { GAP, TOPICS, flips, fuse } from './logic.js';
 import info from './info.js';
 const BOMB = `<svg viewBox="0 0 300 300" aria-hidden="true"><g class="fuse"><path d="M196 74c14-34 40-40 62-26" fill="none" stroke="#14161c" stroke-width="20" stroke-linecap="round"/><path d="M196 74c14-34 40-40 62-26" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/><path class="spark" d="M262 14l7 20 21-4-13 17 13 17-21-4-7 20-7-20-21 4 13-17-13-17 21 4z" fill="#ffd21e" stroke="#14161c" stroke-width="6" stroke-linejoin="round"/></g>
 <path d="M160 78l34-16 22 40-34 18z" fill="#fff" stroke="#14161c" stroke-width="9" stroke-linejoin="round"/><circle cx="138" cy="178" r="104" fill="#14161c"/><path d="M66 160c6-32 28-52 56-58" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/>
@@ -18,7 +18,7 @@ window.__bomb = table({
     T.stage.classList.add('lit'); T.stage.append(make('p', 'topic', topic), bomb, count);
     const boom = T.boomAt = fuse(T.opt.fuse); let now = 0; sfx.go();
     T.on(T.stage, 'pointerdown', () => {
-      if (dead || now - last < GAP) return; last = now; n++; side = -side; T.label(`${n}번 넘김`); count.textContent = '넘겨요, 넘겨!'; sfx.pick(); vibrate(25);
+      if (dead || now - last < GAP) return; last = now; n++; side = -side; T.label(`${n}번 넘김`); const flip = flips(n) && !count.classList.contains('flip'); count.textContent = flip ? '반대로 돌려요!' : '넘겨요, 넘겨!'; count.classList.toggle('flip', flip); if (flip) { sfx.warn(); vibrate([40, 40, 40]); } else { sfx.pick(); vibrate(25); }
       bomb.animate([{ transform: 'none' }, { transform: `translateX(${side * 34}%) rotate(${side * 16}deg)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.3,1)' });
     });
     // 째깍 소리 빠르기는 제멋대로 바뀜. 언제 터질지 알려 주지 않음

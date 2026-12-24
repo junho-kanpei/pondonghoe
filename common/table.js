@@ -1,15 +1,16 @@
 // 폰 하나로 모여서 하는 게임의 공용 틀 (카메라 없음). 쓰는 법은 인수인계/게임추가법.md
 // table({ info, options, round }) 를 한 번 부르면 처음 화면·넘기기·결과·벌칙 룰렛·한 판 더·무료 판 세기를 전부 맡음.
 // round(T) 는 한 판을 진행하고 결과 { title, who, say, rows } 를 돌려주는 async 함수.
-import { beginTable, canTable, openGames, tableLine } from './table-limit.js';
+import { beginTable, canTable, markSeen, openGames, seenGames, startLine, tableLine } from './table-limit.js';
 import { dialog, showEmpty } from './limit-view.js';
-import { clean, listOf, mine, penaltyButton } from './penalty.js';
+import { GROUP, clean, listOf, mine, penaltyButton } from './penalty.js';
 import { drawWheel, spin } from './wheel.js';
 import { sfx, synth, unlockAudio, vibrate } from './sfx.js';
 import { soundButton } from './screens.js';
 import { registerWorker } from './install.js';
-import { PENALTIES, FREE } from '../games/duel/logic.js';
+import { FREE } from '../games/duel/logic.js';
 import { TABLE } from '../games/table.js';
+import { nextGame } from '../games/list.js';
 
 const $ = id => document.getElementById(id), menu = new URL('../index.html', import.meta.url).href;
 export const MAX_NAME = 6, MOST = 8;
@@ -21,7 +22,7 @@ const KEY = 'table';
 export function crew() {
   let s = null; try { s = JSON.parse(localStorage.getItem(KEY)); } catch { /* 저장 막힘·망가진 기록 */ }
   const count = Number.isInteger(s?.count) && s.count >= 2 && s.count <= MOST ? s.count : 4;
-  return { count, names: Array.from({ length: MOST }, (_, i) => short(s?.names?.[i])), hits: s?.hits && typeof s.hits === 'object' ? s.hits : {}, at: Number.isFinite(s?.at) ? s.at : 0 };
+  return { count, names: Array.from({ length: MOST }, (_, i) => short(s?.names?.[i])), hits: s?.hits && typeof s.hits === 'object' ? s.hits : {}, run: s?.run && typeof s.run === 'object' ? s.run : {}, at: Number.isFinite(s?.at) ? s.at : 0 };
 }
 export function saveCrew(part) { try { localStorage.setItem(KEY, JSON.stringify({ ...crew(), ...part })); } catch { /* 저장 막힘 */ } }
 const short = t => [...clean(t)].slice(0, MAX_NAME).join('').trim();
@@ -66,9 +67,9 @@ class Table {
     <main id="game" hidden><div class="bar"><button id="btnQuit" class="p-tag" type="button">그만</button><span id="label" class="p-tag" hidden></span></div><div id="stage"></div></main>
     <section id="hand" class="p-page" hidden></section>
     <main id="end" class="p-page p-blue" hidden><div class="top"><h2 id="endTitle" tabindex="-1"></h2><img id="endArt" alt=""></div><div class="res"><p id="endWho"></p><p id="endSay"></p></div><ol id="endRows" class="rows"></ol><p id="endHits"></p>
-      <div class="acts"><button id="btnAgain" class="p-btn y" type="button">한 판 더</button><button id="btnWheel" class="p-btn w" type="button">벌칙 룰렛</button><div class="row"><button id="btnHome" class="p-text" type="button">처음 화면</button><a class="p-text" href="${menu}#any">다른 게임 뽑기</a></div><p id="endLimit" class="limit-line" role="status"></p></div></main>
+      <div class="acts"><button id="btnAgain" class="p-btn y" type="button">한 판 더</button><div class="pair"><button id="btnWheel" class="p-btn w" type="button">벌칙 룰렛</button><a id="btnNext" class="p-btn next-game"><small>다음 게임</small><b></b></a></div><div class="row"><button id="btnHome" class="p-text" type="button">처음 화면</button><a class="p-text" href="${menu}#any">다른 게임 뽑기</a></div><p id="endLimit" class="limit-line" role="status"></p></div></main>
     <main id="wheelView" class="p-page p-blue" hidden><h2 id="wheelWho" tabindex="-1"></h2><div id="wheelBox"><canvas id="wheel" width="640" height="640" aria-hidden="true"></canvas></div><p id="penalty" role="status"></p>
-      <div class="acts"><button id="btnSpin" class="p-btn y" type="button"></button><div class="row"><button id="btnPen" class="p-text" type="button"></button><button id="btnBack" class="p-text" type="button">룰렛 없이 한 판 더</button></div></div></main>`;
+      <div class="acts"><button id="btnSpin" class="p-btn y" type="button"></button><div class="row"><button id="btnPen" class="p-text" type="button"></button><button id="btnBack" class="p-text" type="button">룰렛 없이 한 판 더</button><a id="wheelNext" class="p-text" hidden></a></div></div></main>`;
     document.body.prepend(root); this.stage = $('stage');
     const pic = root.querySelector('.art img'); pic.onerror = () => { pic.onerror = null; pic.src = new URL('./art/party.svg', import.meta.url).href; }; pic.src = 'art.svg'; // 게임 폴더의 그림. 없으면 기본 그림
     root.querySelector('h1').textContent = I.title; root.querySelector('.lead').textContent = I.lead || I.desc; root.querySelector('.how').append(...I.how.map(t => make('li', '', t)));
@@ -81,7 +82,7 @@ class Table {
   }
   // 처음 화면의 고르기: 인원, 이름, 게임마다 다른 선택
   drawAsk() {
-    const I = this.info, box = $('ask'), c = crew(); box.replaceChildren();
+    const I = this.info, box = $('ask'), c = crew(); box.replaceChildren(); $('startSay').textContent = startLine(I.id);
     const seg = (name, list, now, pick) => {
       const s = make('div', 'p-seg'); s.setAttribute('role', 'radiogroup'); s.setAttribute('aria-label', name);
       list.forEach(([v, t]) => { const b = make('button', '', String(t)); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(v === now)); b.onclick = () => { pick(v); sfx.pick(); this.drawAsk(); $('ask').querySelector(`[aria-label="${name}"] [aria-checked=true]`)?.focus(); }; s.append(b); }); box.append(s);
@@ -92,7 +93,7 @@ class Table {
     }
     for (const o of this.options) seg(o.label, o.list, this.opt[o.key], v => { this.opt[o.key] = v; try { localStorage.setItem(`opt_${I.id}_${o.key}`, v); } catch { /* 저장 막힘 */ } });
     if (I.ask === 'names') {
-      const own = c.names.slice(0, this.size).filter(Boolean), b = make('button', 'p-text names', own.length ? `이름: ${playerNames(c.names, this.size).join(', ')}` : '이름 적기 (안 적어도 돼요)');
+      const own = c.names.slice(0, this.size).filter(Boolean), b = make('button', `p-text names${own.length ? '' : ' none'}`, own.length ? `이름: ${playerNames(c.names, this.size).join(', ')}` : '이름 적기 (안 적어도 돼요)');
       b.type = 'button'; b.onclick = () => this.askNames(); box.append(b);
     }
   }
@@ -110,9 +111,10 @@ class Table {
   async play(again) {
     if (this.view === 'game' || this.spinning) return;
     unlockAudio(); const I = this.info;
-    if (!canTable(I.id) || !beginTable(I.id)) { const on = openGames(); return void showEmpty({ result: again, menu, open: TABLE.filter(g => on.includes(g.id)).map(g => g.title) }); }
+    if (!canTable(I.id) || !beginTable(I.id)) { const on = openGames(); return void showEmpty({ result: again, menu, open: TABLE.filter(g => on.includes(g.id)).map(g => ({ title: g.title, href: new URL(`../${g.path}`, import.meta.url).href })) }); }
+    markSeen(I.id);
     const c = crew(); this.players = I.ask === 'none' ? [] : playerNames(c.names, this.size);
-    if (Date.now() - c.at > 3 * 36e5) saveCrew({ hits: {}, at: Date.now() }); // 모임이 바뀌면 걸린 횟수는 새로
+    if (Date.now() - c.at > 3 * 36e5) saveCrew({ hits: {}, run: {}, at: Date.now() }); // 모임이 바뀌면 걸린 횟수는 새로
     this.stop(); this.calm(); this.label(''); this.stage.className = ''; this.stage.replaceChildren(); this.show('game'); this.awake();
     const turn = this.turn; let r = null;
     try { r = await this.round(this); } catch (e) { if (turn !== this.turn) return; console.error(e); return void this.home(); }
@@ -153,26 +155,37 @@ class Table {
   // who: 걸린 사람 번호 목록 [0, 2] 또는 글('지금 폰 든 사람'), 없으면 벌칙 없음. rows: [[왼쪽, 이름, 오른쪽, 걸렸나], …]
   finish({ title = '끝!', who = null, say = '', rows = [], good = false }) {
     const ids = Array.isArray(who) ? who : [], name = ids.length ? ids.map(i => this.players[i]).join(', ') : typeof who === 'string' ? who : '';
-    const c = crew(); if (ids.length) { for (const i of ids) c.hits[this.players[i]] = (c.hits[this.players[i]] || 0) + 1; saveCrew({ hits: c.hits, at: Date.now() }); }
-    this.caught = name; $('end').classList.toggle('plain', !rows.length); $('endTitle').textContent = title; $('endWho').textContent = name; $('endWho').hidden = !name; $('endSay').textContent = say; $('endSay').hidden = !say;
+    const c = crew(); let streak = '';
+    if (ids.length) {
+      const run = {}; for (const i of ids) { const p = this.players[i]; c.hits[p] = (c.hits[p] || 0) + 1; run[p] = (c.run[p] || 0) + 1; if (run[p] > 1) streak ||= `${p}, 벌써 ${run[p]}연속! `; }
+      saveCrew({ hits: c.hits, run, at: Date.now() });
+    }
+    this.caught = name; $('end').classList.toggle('plain', !rows.length); $('end').classList.toggle('long', !!rows.length && title.split(' ').some(w => [...w].length > 4)); $('endTitle').textContent = title; $('endWho').textContent = name; $('endWho').hidden = !name; $('endSay').textContent = say; $('endSay').hidden = !say;
     $('endArt').src = new URL(`./art/${name ? 'lose' : 'party'}.svg`, import.meta.url).href;
     $('endRows').replaceChildren(...rows.map(([l, n, r, bad]) => make('li', bad ? 'bad' : '', make('i', '', l), make('b', '', n), make('span', '', r)))); $('endRows').hidden = !rows.length;
     const hits = this.players.map(n => [n, c.hits[n] || 0]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 4), many = hits.reduce((a, x) => a + x[1], 0) > ids.length;
-    $('endHits').textContent = many ? `지금까지 걸린 횟수: ${hits.map(([n, k]) => `${n} ${k}번`).join(', ')}` : ''; $('endHits').hidden = !many;
-    $('btnWheel').hidden = !name; $('endLimit').textContent = tableLine();
+    $('endHits').textContent = many ? `${streak}지금까지 걸린 횟수: ${hits.map(([n, k]) => `${n} ${k}회`).join(', ')}` : ''; $('endHits').hidden = !many;
+    $('btnWheel').hidden = !name; this.drawNext(); $('endLimit').textContent = tableLine();
     this.show('end'); this.guard($('end')); $('endTitle').focus({ preventScroll: true });
     if (name && !good) { sfx.lose(); vibrate([120, 60, 200]); } else { sfx.win(); vibrate([40, 40, 90]); }
   }
-  pens() { return listOf(PENALTIES, mine()); }
+  // 다음 게임 하나를 바로 권함: 인원에 맞고 아직 안 한 것. 무료 판이 없으면 켜 둔 것 중에서만
+  drawNext() {
+    const g = this.next = nextGame(TABLE, this.info.id, this.count || crew().count, { seen: seenGames(), can: canTable }), a = $('btnNext'), w = $('wheelNext'); a.hidden = !g; if (!g) return;
+    a.href = w.href = new URL(`../${g.path}`, import.meta.url).href; a.lastChild.textContent = g.title; w.textContent = `다음 게임: ${g.title}`; a.style.setProperty('--next', `var(--p-${g.color})`);
+  }
+  // 벌칙 7개 + 면제 + 직접 쓴 것. 룰렛을 열 때마다 새로 섞음
+  pens() { this.set ||= [...new Set(Array.from({ length: 7 }, () => deck('penalty', GROUP))), FREE]; return listOf(this.set, mine()); }
   paint() { drawWheel($('wheel'), this.pens()); }
   wheel() {
+    this.set = null; $('wheelNext').hidden = true;
     $('wheelWho').textContent = `${this.caught} 벌칙`; $('penalty').textContent = ''; $('penalty').className = ''; $('btnPen').hidden = $('btnBack').hidden = false; $('btnSpin').disabled = false; $('btnSpin').textContent = '룰렛 돌리기';
     this.show('wheelView'); this.guard($('wheelView'), 350); $('wheelWho').focus({ preventScroll: true }); this.paint(); document.fonts?.load?.('800 20px Hada', this.pens().join('')).then(() => { if (!this.spinning) this.paint(); }).catch(() => {});
     $('btnSpin').onclick = async () => {
       if (this.spinning) return; this.spinning = true; const list = this.pens(), k = Math.floor(Math.random() * list.length); $('btnSpin').disabled = true; $('btnPen').hidden = $('btnBack').hidden = true;
       await spin($('wheel'), list, k, { onTick: sfx.tick, ms: 3400, turns: 4 }); this.spinning = false;
       $('penalty').textContent = list[k] === FREE ? '이번엔 면제!' : list[k]; $('penalty').className = 'pop'; sfx.land(); vibrate([60, 40, 120]);
-      $('btnSpin').textContent = '한 판 더'; $('btnSpin').disabled = false; this.guard($('btnSpin'), 450); $('btnSpin').onclick = () => this.play(true); // 돌리던 손이 벌칙을 넘겨 버리지 않게
+      $('btnSpin').textContent = '한 판 더'; $('btnSpin').disabled = false; $('wheelNext').hidden = !this.next; this.guard($('btnSpin'), 450); $('btnSpin').onclick = () => this.play(true); // 돌리던 손이 벌칙을 넘겨 버리지 않게
     };
   }
 }

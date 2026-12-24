@@ -1,6 +1,6 @@
 export default {
   id: 'thirty', title: '31 넘기지 마',
-  desc: '번갈아 세다가 31이면 끝', lead: '31을 부르는 쪽이 져요!',
-  cat: 'duel', people: [2, 8], who: '둘이, 두 편', time: '1분', color: 'green', order: 20, ask: 'none',
-  how: ['폰을 가운데 놓고 마주 앉아요', '번갈아 1~3개씩 숫자를 이어 불러요', '차례마다 폰이 개수 하나를 잠가요'],
+  desc: '더하다가 31을 넘기면 끝', lead: '카드를 내며 더해요. 31을 넘기면 걸려요!',
+  cat: 'quick', people: [2, 6], time: '1분', color: 'green', order: 50, ask: 'names',
+  how: ['폰을 가운데 놓고 내 카드 셋 중 하나를 내요', '숫자는 계속 더해져요. 31을 넘긴 사람이 벌칙', '"너!", "반대로", "두 장!"으로 남에게 떠넘겨요'],
 };

@@ -21,9 +21,9 @@ window.__exact = table({
         if (s > limit(target)) end = limit(target); return false;
       });
       T.stage.replaceChildren(); if (away) { i--; top = make('div', 'goal', make('span', '', '화면을 나갔다 와서'), make('b', '', '다시!')); continue; }
-      times.push(end); const d = off(end, target), first = rank(times, target).list[0]; sfx.stamp(); vibrate(40); if (d <= 0.05) sfx.win();
+      times.push(end); const d = off(end, target), list = rank(times, target).list, first = list[0], worst = list.at(-1); sfx.stamp(); vibrate(40); if (d <= 0.05) sfx.win();
       if (d <= 1) T.record(d, `최고 기록 ${d.toFixed(2)}초 차이`, { low: true });
-      top = make('div', 'got', make('span', '', T.players[i]), make('b', '', `${round2(end).toFixed(2)}초`), make('em', '', say(end, target)), i ? make('small', '', `지금 1등 ${T.players[first.i]}, ${first.off.toFixed(2)}초 차이`) : null);
+      top = make('div', 'got', make('span', '', T.players[i]), make('b', '', `${round2(end).toFixed(2)}초`), make('em', '', say(end, target)), i ? make('small', '', `1등 ${T.players[first.i]} ${first.off.toFixed(2)}초 차이, 꼴찌 ${T.players[worst.i]} ${worst.off.toFixed(2)}초 차이`) : null);
     }
     // 마지막 사람도 자기 기록을 볼 틈
     T.stage.className = 'last'; T.stage.replaceChildren(top); await T.sleep(1.8);

@@ -1,40 +1,32 @@
 import { table, make, COLORS, sfx, synth, vibrate } from '../../common/table.js';
-import { claps, limit, newGame, press, tick } from './logic.js';
+import { OUT, TOP, claps, close, losers, newGame, next, shown, tap } from './logic.js';
 import info from './info.js';
-const PAINT = [...COLORS.filter(c => !['#bfe3ff', '#f0402c', '#ffffff'].includes(c)), '#6f9bff']; // 바탕색, 걸린 색(빨강), '말' 단추 색(흰색)은 뺌
-const TITLE = { say: '말해 버렸다!', clap: '괜히 쳤다!', few: '짝이 모자라!', turn: '네 차례 아냐!', slow: '늦었다!', all: '99까지 성공!' };
-const WHY = { say: n => `${n}에는 말 대신 짝${claps(n) > 1 ? ' 두 번' : ''}이에요.`, clap: n => `${n}에는 3, 6, 9가 없어요.`, few: n => `${n}은 짝을 두 번 쳐야 해요.`, turn: n => `${n}, 남의 차례`, slow: n => `${n}에서 시간이 다 됐어요.`, all: () => '벌칙 없음! 이 모임은 뭘 해도 되겠어요.' };
-let last = null; // 진 사람이 다음 판을 시작
+const PAINT = [...COLORS.filter(c => !['#bfe3ff', '#f0402c'].includes(c)), '#6f9bff'], long = t => ([...t].length > 4 ? ' long' : ''); // 바탕색과 걸린 색(빨강)은 뺌
+const TEASE = [n => `${n + 1 + Math.floor(Math.random() * 3)}인가?`, n => `방금 ${Math.max(1, n - 1 - Math.floor(Math.random() * 2))}이었나?`, () => '지금 몇이게?', () => '다들 세고 있죠?', () => '옆 사람 믿지 마요', n => `${n + 4}일지도?`];
 
 window.__clap = table({
   info,
-  options: [{ key: 'mode', label: '난이도', list: [['normal', '보통'], ['easy', '숫자 보여 주기']] }],
+  options: [{ key: 'mode', label: '난이도', list: [['hide', '속으로 세기'], ['show', '숫자 보이기']] }],
   async round(T) {
-    const n = T.count, top = Math.floor(n / 2), easy = T.opt.mode === 'easy', first = last !== null && last < n ? last : Math.floor(Math.random() * n), bar = make('u'), mid = make('div', 'mid', make('small', '', `${T.players[first]}부터 1!`), make('b'), bar), rows = [make('div', 'side far'), mid, make('div', 'side')];
-    let g = null, skip = 0, gone = 0; const time = t => t - skip;
-    // 앉은 순서대로 한 바퀴 돌게: 맞은편 줄은 뒤집혀 있어 저절로 이어짐
-    const pads = T.players.map((name, i) => {
-      const say = make('button', 'say', '말'), hit = make('button', 'hit', '짝'), el = make('div', 'pad', make('span', '', name), make('div', 'two', say, hit)); el.style.setProperty('--c', PAINT[i]); (i < top ? rows[0] : rows[2]).append(el);
-      for (const [b, kind] of [[say, 'say'], [hit, 'clap']]) { b.type = 'button'; T.on(b, 'pointerdown', e => { if (!g || g.over) return; const at = g.n, r = press(g, i, kind, time(e.timeStamp)); if (r) after(r, at, kind, b); }); }
-      return el;
+    const n = T.count, P = T.players, g = T.g = newGame(n), easy = T.opt.mode === 'show', top = Math.floor(n / 2), num = make('b', '', '1'), mid = make('div', 'mid', make('small', '', '3, 6, 9가 들면 탁!'), num), rows = [make('div', 'side far'), mid, make('div', 'side')]; let now = 0, live = false;
+    const pads = P.map((name, i) => {
+      const dots = make('span', 'hits', ...Array.from({ length: OUT }, () => make('i'))), msg = make('b', 'msg', '탁!'), el = make('button', `pad${long(name)}`, make('span', 'who', name), msg, dots); el.type = 'button'; el.style.setProperty('--c', PAINT[i]); (i < top ? rows[0] : rows[2]).append(el);
+      T.on(el, 'pointerdown', () => { const r = live && tap(g, i, now); if (!r) return; el.classList.remove('tap'); void el.offsetWidth; el.classList.add('tap'); vibrate(20); synth.noise(0.07, 0.8, 'bandpass', 1400 + i * 160, 900, 1.2); }); return { el, dots, msg };
     });
-    const tell = (big, small) => { mid.children[1].replaceWith(make('b', big.length > 3 ? 'msg' : '', big)); mid.children[0].textContent = small; };
-    const light = () => pads.forEach((p, i) => p.classList.toggle('on', i === (g ? g.turn : first)));
-    const after = (r, at, kind, b) => {
-      b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap'); vibrate(20); if (kind === 'say') sfx.tick(); else { synth.noise(0.07, 0.8, 'bandpass', 1500, 900, 1.2); }
-      if (r === 'over') return;
-      if (r === 'more') { mid.children[0].textContent = '한 번 더!'; return; }
-      if (easy) tell(String(g.n), '이번 숫자'); else tell(claps(at) ? '짝!'.padStart(claps(at) + 1, '짝') : String(at), '방금');
-      light();
-    };
-    T.stage.append(...rows); light();
-    for (let i = 3; i; i--) { mid.children[1].replaceWith(make('b', '', String(i))); sfx.count(); await T.sleep(0.8); }
-    sfx.go(); vibrate(60); g = T.g = newGame(n, first, performance.now()); tell(easy ? '1' : '시작!', easy ? '이번 숫자' : `${T.players[first]}부터 1!`); T.stage.classList.add('play');
-    T.on(document, 'visibilitychange', () => { if (document.hidden) gone = performance.now(); else if (gone) { skip += performance.now() - gone; gone = 0; } });
-    await T.loop(() => { const now = time(performance.now()); tick(g, now); const k = Math.max(0, 1 - (now - g.since) / limit(g.n)); bar.style.transform = `scaleX(${k})`; mid.classList.toggle('hurry', k < 0.4); return !!g.over; });
-    const { who, kind, n: at } = g.over, best = at > 5 && T.record(at - (kind === 'all' ? 0 : 1), `최고 ${at - (kind === 'all' ? 0 : 1)}까지`); T.stage.classList.remove('play'); mid.classList.remove('hurry'); pads.forEach((p, i) => { p.classList.remove('on'); p.classList.toggle('bad', i === who); });
-    tell(String(at), kind === 'all' ? '끝까지 왔어요!' : '이번 숫자는'); if (kind === 'all') sfx.win(); else sfx.dead(); vibrate([200, 60, 200]); last = who;
-    await T.sleep(1.6);
-    return { title: TITLE[kind], who: who === null ? null : [who], say: `${WHY[kind](at)}${best ? ' 새 기록!' : ''}` };
+    const tell = (big, small, cls = '') => { mid.children[1].replaceWith(make('b', cls, big)); if (small !== null) mid.children[0].textContent = small; };
+    T.stage.append(...rows); await T.countdown(3, '숫자가 숨으면 속으로 세요!'); live = true; T.stage.classList.add('play'); let clean = 0, best = 0;
+    // 한 박자: 숫자(또는 ?) → 치기 → 판정. 틀리면 숫자를 보여 줘서 모두 다시 맞춤
+    while (!g.over) {
+      const k = next(g, now), see = easy || shown(k); T.label(''); tell(see ? String(k) : '?', see ? (k <= 6 ? '3, 6, 9가 들면 탁!' : `지금 ${k}!`) : k === 7 ? '이제 속으로 세요!' : Math.random() < 0.35 ? TEASE[Math.floor(Math.random() * TEASE.length)](k) : ' ', see ? '' : 'hid'); if (k % 5 === 0) sfx.count(); else sfx.tick();
+      await T.loop(dt => { now += dt; return now >= g.end; });
+      const wrong = close(g); if (!wrong.length) { clean++; best = Math.max(best, clean); continue; }
+      clean = 0; const need = claps(k); tell(String(k), need > 1 ? `${k}은 두 번!` : need ? '치는 숫자!' : '안 치는 숫자!', 'oops'); sfx.warn(); vibrate([90, 40, 90]);
+      for (const [i, why] of wrong) { pads[i].el.classList.add('bad'); pads[i].msg.textContent = why === 'miss' ? '놓쳤다!' : '헛손질!'; [...pads[i].dots.children].forEach((e, j) => e.classList.toggle('x', j < g.hits[i])); }
+      if (g.over) break; await T.loop(dt => { now += dt; return now >= g.end + 1.3; }); g.early.fill(0); for (const p of pads) { p.el.classList.remove('bad'); p.msg.textContent = '탁!'; }
+      if (!easy && !shown(k + 1)) { tell(String(k), '여기서 이어 가요!'); sfx.count(); await T.loop(dt => { now += dt; return now >= g.end + 2.1; }); } g.early.fill(0);
+    }
+    live = false; const lose = losers(g), all = g.n >= TOP && !g.hits.some(h => h >= OUT), rec = !easy && g.n > 9 && T.record(g.n, `최고 ${g.n}까지`); T.stage.classList.remove('play'); if (all) { tell(String(TOP), '끝까지 왔어요!'); sfx.win(); } else sfx.dead(); vibrate([200, 60, 200]); await T.sleep(1.7);
+    const order = P.map((_, i) => i).sort((a, b) => g.hits[a] - g.hits[b]);
+    return { title: all && !lose.length ? '삼육구 완주!' : `${g.n}에서 땡!`, who: lose, say: `${all && !lose.length ? '벌칙 없음!' : `${claps(g.n) ? `${g.n}은 ${claps(g.n) > 1 ? '두 번 ' : ''}치는 숫자.` : `${g.n}은 안 치는 숫자.`}`}${rec ? ' 새 기록!' : ''}`, rows: order.map(i => [`${order.filter(j => g.hits[j] < g.hits[i]).length + 1}등`, P[i], `${g.hits[i]}번 틀림`, lose.includes(i)]) };
   },
 });

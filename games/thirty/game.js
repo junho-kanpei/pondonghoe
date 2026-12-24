@@ -1,42 +1,39 @@
-import { table, make, sfx, synth, vibrate } from '../../common/table.js';
-import { ENDS, LIMIT, MOST, auto, can, move, newGame, reach } from './logic.js';
+import { table, make, COLORS, sfx, synth, vibrate } from '../../common/table.js';
+import { END, LIMIT, aim, auto, busts, face, newGame, play } from './logic.js';
 import info from './info.js';
-const NAME = ['노란 쪽', '하늘 쪽']; // 0 = 아래(나), 1 = 맞은편
-const wins = [0, 0]; let next = Math.floor(Math.random() * 2), run = 0, champ = -1;
+const PAINT = COLORS.map(c => (c === '#0fa958' ? '#c9b6ff' : c === '#f0402c' ? '#6f9bff' : c)), long = t => ([...t].length > 4 ? ' long' : ''); // 바탕·걸린 색은 뺌
+let last = -1;
 
 window.__thirty = table({
   info,
-  options: [{ key: 'end', label: '끝 숫자', list: [['31', '31'], ['mix', '매번 다르게']] }],
   async round(T) {
-    let end = 31; if (T.opt.end === 'mix') do end = ENDS[Math.floor(Math.random() * ENDS.length)]; while (end === T.g?.end);
-    const g = T.g = newGame(end, next); let pick = 0;
-    const cells = Array.from({ length: end }, (_, i) => make('i', '', i === end - 1 ? String(end) : '')), road = make('div', 'road', ...cells), time = make('u'), mid = make('div', 'mid', road, time);
-    const halves = [0, 1].map(s => {
-      const num = make('b', 'num', '0'), msg = make('span', 'msg'), moves = Array.from({ length: MOST }, (_, i) => { const b = make('button', 'move', make('b', '', `${i + 1}개`), make('small')); b.type = 'button'; T.on(b, 'pointerdown', () => { if (!pick && g.turn === s && can(g, i + 1)) { pick = i + 1; b.classList.add('down'); vibrate(20); } }); return b; });
-      const el = make('div', `half s${s}`, make('div', 'head', num, msg), make('div', 'moves', ...moves)); return { el, num, msg, moves };
+    const n = T.count, P = T.players, g = T.g = newGame(n, last >= 0 && last < n ? last : Math.floor(Math.random() * n)), low = Math.ceil(n / 2); let act = null;
+    // 앉은 순서대로 한 바퀴: 아래 줄은 왼쪽부터, 맞은편 줄은 뒤집혀 있어 저절로 이어짐
+    const rows = [make('div', `side far c${n - low}`), make('div', 'mid'), make('div', `side c${low}`)], sum = make('b', 'sum', '0'), note = make('span', 'note', `${P[g.turn]}부터!`), way = make('i', 'way', '➜'), bar = make('u'), gauge = make('div', 'gauge', make('em')); rows[1].append(make('div', 'big', way, sum, make('small', '', `/ ${END}`)), note, gauge, bar);
+    const pads = P.map((name, i) => {
+      const cards = Array.from({ length: 3 }, (_, k) => { const b = make('button', 'card'); b.type = 'button'; T.on(b, 'pointerdown', () => { if (!act && g.turn === i && !g.picking) act = { k }; }); return b; }), head = make('span', '', name), el = make('div', `pad${long(name)}`, head, make('div', 'cards', ...cards));
+      el.style.setProperty('--c', PAINT[i]); T.on(el, 'pointerdown', () => { if (!act && g.picking && i !== g.turn) act = { to: i }; }); (i < low ? rows[2] : rows[0]).append(el); return { el, cards, head };
     });
-    T.stage.append(halves[1].el, mid, halves[0].el); T.label(`${end}이면 져요`);
-    const draw = busy => halves.forEach((h, s) => {
-      const on = !busy && g.turn === s; h.el.classList.toggle('on', g.turn === s); h.num.textContent = g.n;
-      if (!busy) h.msg.textContent = on ? (g.n ? '몇 개 부를래요?' : '먼저 시작해요!') : '상대 차례';
-      h.moves.forEach((b, i) => { const k = i + 1, no = k === g.ban; b.disabled = !on || no; b.classList.remove('down'); b.classList.toggle('no', on && no); if (!busy) b.lastChild.textContent = !on ? '' : no ? '이번엔 잠김' : reach(g, k).join(', '); });
-    });
+    T.stage.append(...rows); T.label('');
+    const draw = () => {
+      pads.forEach((p, i) => { const on = i === g.turn && g.over === null; p.el.classList.toggle('on', on && !g.picking); p.el.classList.toggle('aim', g.picking && i !== g.turn); g.hands[i].forEach((c, k) => { const b = p.cards[k], t = face(c); if (b.textContent !== t) b.textContent = t; b.className = `card${typeof c === 'number' ? '' : c === 'zero' ? ' safe word' : c[0] === 'm' ? ' safe' : ' trick word'}${busts(g, c) ? ' dead' : ''}${[...t].length > 3 ? ' tight' : ''}`; b.disabled = !on || g.picking; }); });
+      sum.textContent = g.sum; way.classList.toggle('back', g.dir < 0); way.hidden = n < 3; gauge.firstChild.style.transform = `scaleX(${Math.min(1, g.sum / END)})`; T.stage.classList.toggle('near', g.sum >= 22); T.stage.classList.toggle('edge', g.sum === END);
+    };
+    const tell = t => { const e = make('span', 'note', t); rows[1].children[1].replaceWith(e); };
+    draw(); await T.countdown(3, `${P[g.turn]}부터! 31을 넘기면 걸려요`);
     while (g.over === null) {
-      draw(false); pick = 0; let beep = LIMIT - 3;
-      await T.loop((_, all) => { if (pick) return true; time.style.transform = `scaleX(${Math.max(0, 1 - all / LIMIT)})`; const hurry = all > LIMIT - 3; mid.classList.toggle('hurry', hurry); if (hurry && all >= beep) { beep++; sfx.warn(); } if (all < LIMIT) return false; pick = auto(g); return true; });
-      mid.classList.remove('hurry'); const side = g.turn, late = !halves[side].moves[pick - 1].classList.contains('down'), from = g.n, said = move(g, side, pick); time.style.transform = 'scaleX(0)';
-      for (const h of halves) for (const b of h.moves) b.disabled = true;
-      halves[side].msg.textContent = late ? `시간 끝! 저절로 ${pick}개` : `${pick}개!`; halves[1 - side].msg.textContent = late ? '상대가 시간을 다 썼어요' : `상대가 ${pick}개!`;
-      // 하나씩 세면서 길을 칠함. 끝에 가까울수록 천천히
-      for (const x of said) {
-        if (end - x < 4) await T.sleep(0.16); cells[x - 1].className = `c${side}`; for (const h of halves) { const b = make('b', 'num', String(x)); h.num.replaceWith(b); h.num = b; }
-        T.stage.classList.toggle('near', end - x <= 6); if (x === end) break; sfx.load(x * 0.7); vibrate(12); await T.sleep(0.24);
-      }
-      if (from === 0) T.label(`${end}이면 져요`);
+      act = null; const me = g.turn, dead = !g.picking && g.hands[me].every(c => busts(g, c)); draw(); if (dead) { tell(`${P[me]}, 낼 카드가 없다!`); sfx.warn(); vibrate([60, 40, 60, 40, 60]); } let beep = 3;
+      await T.loop((_, all) => { if (act) return true; const left = LIMIT - all; bar.style.transform = `scaleX(${Math.max(0, left / LIMIT)})`; rows[1].classList.toggle('hurry', left < 3); if (left < beep) { beep--; sfx.warn(); } if (left > 0) return false; act = g.picking ? { to: (me + 1) % n } : { k: auto(g), late: true }; return true; });
+      rows[1].classList.remove('hurry');
+      if (act.to !== undefined) { aim(g, act.to); tell(`${P[act.to]}, 네 차례!`); sfx.stamp(); vibrate(60); draw(); await T.sleep(0.25); continue; }
+      const card = pads[me].cards[act.k], was = card.textContent; card.classList.add('used'); const r = play(g, me, act.k), up = typeof g.last === 'number';
+      sum.textContent = g.sum; sum.style.animation = 'none'; void sum.offsetWidth; sum.style.animation = ''; if (r === 'over') break;
+      if (up) sfx.load(g.sum * 0.6); else if (g.last === 'rev') synth.tone(700, 300, 0.2, 'triangle', 0.4); else if (g.last[0] === 'm') sfx.shieldUp(); else sfx.pick(); vibrate(up && g.sum > 21 ? 50 : 18);
+      const late = act.late ? '시간 끝! ' : '';
+      tell(r === 'pick' ? `${P[me]}, 누구한테 넘길래요?` : r === 'again' ? `${P[me]}, 한 장 더!` : g.last === 'two' ? `${P[g.turn]}, 두 장 내세요!` : g.sum === END ? `딱 31! ${P[g.turn]} 큰일!` : `${late}${was}${g.last === 'rev' ? '! 거꾸로 돌아요' : `, ${P[g.turn]} 차례`}`); draw(); if (g.sum === END) { sfx.heart(); vibrate([40, 40, 40]); } await T.sleep(0.32);
     }
-    const lose = g.over, win = 1 - lose; T.stage.classList.add('done'); halves[lose].el.classList.add('lose'); halves[win].el.classList.add('win'); halves[lose].msg.textContent = '걸렸다!'; halves[win].msg.textContent = '살았다!';
-    synth.noise(0.6, 0.9, 'lowpass', 2200, 90); synth.tone(120, 34, 0.5, 'sine', 1); vibrate([250, 60, 250]); await T.sleep(1.6);
-    wins[win]++; next = lose; run = champ === win ? run + 1 : 1; champ = win; if (run >= 2) T.record(run, `최고 ${run}연승`);
-    return { title: `${end}!`, who: NAME[lose], say: `${NAME[win]}이 ${g.moves}번 만에 몰아넣었어요. 다음 판은 진 쪽이 먼저!`, rows: [win, lose].map(s => [s === win ? '승' : '패', NAME[s], `모두 ${wins[s]}승`, s === lose]) };
+    const lose = last = g.over, high = g.sum; draw(); sum.textContent = high; T.stage.classList.add('done'); pads[lose].el.classList.add('bad'); tell(`${P[lose]} 넘겼다!`); synth.noise(0.6, 0.9, 'lowpass', 2200, 90); synth.tone(120, 34, 0.5, 'sine', 1); vibrate([250, 60, 250]); await T.sleep(1.8);
+    const best = T.record(g.plays, `최고 ${g.plays}장 버팀`);
+    return { title: `${high}!`, who: [lose], say: `카드 ${g.plays}장 만에 31을 넘겼어요.${best && g.plays > 8 ? ' 제일 오래 버틴 판!' : ''} 다음 판은 진 사람부터!` };
   },
 });

@@ -1,5 +1,5 @@
 import { table, make, deck, shuffle, sfx, synth, vibrate } from '../../common/table.js';
-import { GOLD, TIME, big, feed, goldAt, newTilt, rank, turnOf, upOf, upright } from './logic.js';
+import { GOLD, TIME, big, wide, feed, goldAt, newTilt, rank, turnOf, upOf, upright } from './logic.js';
 import { TOPICS } from './words.js';
 import info from './info.js';
 const btn = (cls, t) => { const b = make('button', cls, t); b.type = 'button'; return b; };
@@ -40,13 +40,13 @@ window.__guess = table({
       const clock = make('b', 'clock', String(TIME)), text = make('p', 'word'), tag = make('span', 'tag', way[0]), pts = make('span', 'pts', '0점'), bar = make('u'), no = btn('tap no', '넘김'), yes = btn('tap yes', '맞힘!');
       f = frame('play', make('div', 'head', tag, clock, pts), text, bar, ...(touch ? [make('div', 'taps', no, yes)] : [])); // 이마에 댄 사람 손가락이 화면에 닿아 있어도 눌리게 pointerdown
       for (const [b, v] of [[no, 'pass'], [yes, 'yes']]) { T.on(b, 'pointerdown', () => { hit = v; }); T.on(b, 'click', e => { if (!e.detail) hit = v; }); }
-      const put = () => { word = T.word = deck(`guess_${topic.id}`, topic.words); text.textContent = word; text.style.setProperty('--k', big(word)); T.stage.classList.toggle('gold', k === gold); tag.textContent = k === gold ? `황금! ${GOLD}점` : way[0]; if (k === gold) sfx.supply(); state = 'show'; };
+      const put = () => { word = T.word = deck(`guess_${topic.id}`, topic.words); text.textContent = word; text.style.setProperty('--k', big(word)); text.style.setProperty('--w', wide(word)); T.stage.classList.toggle('gold', k === gold); tag.textContent = k === gold ? `황금! ${GOLD}점` : way[0]; if (k === gold) sfx.supply(); state = 'show'; };
       put(); hit = null; tilt = { ready: !!up && upright(up.z) };
       await T.loop(dt => {
         fit(f); left -= dt; hold -= dt; const s = Math.max(0, Math.ceil(left)); if (s !== sec) { sec = s; clock.textContent = s; if (s <= 5) { sfx.tick(); vibrate(20); T.stage.classList.add('hurry'); } } bar.style.transform = `scaleX(${Math.max(0, left / TIME)})`;
         if (state === 'show' && hit) {
           const good = hit === 'yes', g = k === gold; if (good) { run++; score += g ? GOLD : 1; got.push(word); pts.textContent = `${score}점`; } else { run = 0; miss.push(word); }
-          text.textContent = good ? (run >= 3 ? `${run}연속!` : g ? '황금!' : '딩동댕!') : '넘겨!'; text.style.setProperty('--k', 0.8); T.stage.classList.remove('gold'); T.stage.classList.add(good ? 'yes' : 'pass'); if (good) { sfx.claim(); vibrate([40, 30, 40]); } else { synth.tone(300, 200, 0.18, 'triangle', 0.3); vibrate(90); }
+          text.textContent = good ? (run >= 3 ? `${run}연속!` : g ? '황금!' : '딩동댕!') : '넘겨!'; text.style.setProperty('--k', 0.8); text.style.setProperty('--w', 0.8); T.stage.classList.remove('gold'); T.stage.classList.add(good ? 'yes' : 'pass'); if (good) { sfx.claim(); vibrate([40, 30, 40]); } else { synth.tone(300, 200, 0.18, 'triangle', 0.3); vibrate(90); }
           state = 'rest'; hold = 0.55; k++;
         } else if (state === 'rest' && hold <= 0 && (touch || tilt.ready)) { T.stage.classList.remove('yes', 'pass'); put(); }
         hit = null; return left <= 0;

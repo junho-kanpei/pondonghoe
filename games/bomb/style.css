@@ -3,6 +3,7 @@
 #stage.lit { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; text-align: center; cursor: pointer; } #stage.lit .topic { margin-top: 6px; }
 .bomb { min-height: 0; display: grid; place-items: center; } .bomb svg { height: 100%; max-height: 380px; width: 100%; } .spark { transform-box: fill-box; transform-origin: center; animation: spark .18s steps(2) infinite; } @keyframes spark { 50% { transform: scale(1.35) rotate(24deg); } }
 #stage.lit .count { font: 800 27px/1.1 var(--p-label); padding-bottom: 12px; }
+#stage.lit .flip { justify-self: center; background: var(--p-yellow); border: 5px solid var(--p-ink); border-radius: 14px; padding: 6px 18px 10px; margin-bottom: 4px; font-size: 32px; }
 #stage.boom { background: var(--p-yellow); display: grid; place-content: center; } #stage.boom b { font: 400 min(52vmin, 300px)/1 var(--p-title); animation: tb-pop .22s var(--p-out); }
 @media (orientation: landscape) and (max-height: 560px) { #stage.lit .topic { font-size: 28px; padding: 0 170px; } #stage.lit .count { font-size: 21px; padding-bottom: 0; } .pick .topic { font-size: 30px; } .pick { padding-top: 14px; } }
 @media (prefers-reduced-motion: reduce) { .spark, #stage.boom b { animation: none; } }

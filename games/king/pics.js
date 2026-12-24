@@ -1,0 +1,4 @@
+// 디자인/술자리그림/_부품뽑기.mjs 가 만든 파일. 손으로 고치지 말 것
+export const PICS = {
+ "crown": "<svg viewBox=\"-88 -74 176 112\" aria-hidden=\"true\"><path d=\"M-58 30L-70-34l34 24L0-52l36 42 34-24-12 64z\" fill=\"#ffd21e\" stroke=\"#14161c\" stroke-width=\"8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"-70\" cy=\"-38\" r=\"9\" fill=\"#f0402c\" stroke=\"#14161c\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cy=\"-56\" r=\"10\" fill=\"#f0402c\" stroke=\"#14161c\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><circle cx=\"70\" cy=\"-38\" r=\"9\" fill=\"#f0402c\" stroke=\"#14161c\" stroke-width=\"5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/><path d=\"M-50 14h100\" stroke=\"#14161c\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/></svg>"
+};

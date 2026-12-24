@@ -10,6 +10,7 @@ dialog.limit[open] { display: grid; align-content: safe center; justify-content:
 .limit li, .limit p { font-size: 16px; line-height: 1.45; }
 .limit li b, .limit p b { display: block; font: 800 23px/1.2 var(--big); }
 .limit em { display: block; margin-top: 2px; font: 800 17px/1.2 var(--big); color: var(--yellow); }
+.limit .open { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .limit .open a:not(.big) { display: inline-flex; align-items: center; min-height: 44px; padding: 2px 13px 5px; border-radius: 11px; background: #fff; color: var(--p-ink); font: 800 18px/1 var(--p-label); text-decoration: none; }
 .limit .row { display: flex; justify-content: flex-start; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 0 5px; position: sticky; bottom: calc(-14px - var(--sb)); background: var(--p-blue); } /* 작은 화면에서도 닫기가 늘 보이게 */
 .limit-line { font-size: 15px; line-height: 1.4; text-align: center; max-width: 34em; }
 .limit-line:empty { display: none; }

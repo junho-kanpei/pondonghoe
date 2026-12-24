@@ -15,6 +15,8 @@ export function feed(t, z) { if (!t.ready) { if (Math.abs(z) < BACK) t.ready = t
 export const upright = z => Math.abs(z) < BACK;
 // 황금 낱말은 3~5번째 중 하나
 // 글자 수에 따른 낱말 크기
+// 세로 화면에서 띄어 쓰지 않은 긴 말(산타클로스)이 화면 밖으로 나가지 않게 하는 가장 큰 크기
+export const wide = word => 3.2 / Math.max(...word.split(' ').map(w => [...w].length));
 export const big = word => { const n = [...word].length; return n <= 3 ? 1 : n <= 5 ? 0.8 : n <= 8 ? 0.58 : n <= 11 ? 0.44 : 0.34; };
 export const goldAt = (rand = Math.random) => 2 + Math.floor(rand() * 3);
 export function rank(scores) { const min = Math.min(...scores), max = Math.max(...scores); return { min, max, losers: min === max ? [] : scores.flatMap((s, i) => (s === min ? [i] : [])), winners: scores.flatMap((s, i) => (s === max ? [i] : [])) }; }

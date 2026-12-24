@@ -1,0 +1,16 @@
+#stage { display: grid; grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); gap: 7px; padding-left: 10px; padding-right: 10px; }
+.half { --c: var(--p-yellow); border: 6px solid var(--p-ink); border-radius: 24px; background: var(--c); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px; padding: 10px; min-height: 0; min-width: 0; overflow: hidden; touch-action: none; cursor: pointer; } .half.s1 { --c: var(--p-ice); rotate: 180deg; }
+.pips { display: flex; gap: 7px; justify-content: center; } .pips i { width: 26px; height: 26px; border: 5px solid var(--p-ink); border-radius: 50%; background: #fff; } .pips i.on { background: var(--p-ink); }
+.card { background: #fff; border: 5px solid var(--p-ink); border-radius: 18px; display: grid; place-items: center; min-height: 0; min-width: 0; overflow: hidden; padding: 4px 8px; } .item { font: 400 min(20vw, 12dvh, 92px)/1.05 var(--p-title); letter-spacing: -.02em; text-align: center; white-space: nowrap; display: grid; place-items: center; min-height: 0; height: 100%; } .item.long { font-size: min(13vw, 10dvh, 62px); } .item.xlong { font-size: min(11vw, 9dvh, 50px); } .item svg { height: 100%; max-height: 170px; min-height: 0; display: block; } .side { font: 400 min(11vw, 50px)/1 var(--p-title); }
+.msg { font: 800 25px/1.1 var(--p-label); text-align: center; min-height: 1.1em; }
+.mid { display: grid; gap: 5px; min-width: 0; background: var(--p-ink); color: #fff; border-radius: 16px; padding: 9px 8px 11px; } .rule { font: 800 clamp(19px, 6vw, 28px)/1.1 var(--p-label); text-align: center; white-space: nowrap; } .rule.far { rotate: 180deg; } .mid.new { background: var(--p-red); color: var(--p-ink); animation: new .3s var(--p-out); } @keyframes new { from { transform: scale(.92); } }
+.half.hit { background: var(--p-green); } .half.fish { background: var(--p-red); animation: fish .12s steps(2) 7; } @keyframes fish { 50% { translate: 6px 0; } } .half.lost { background: #c9cfdb; }
+@media (max-height: 640px) and (orientation: portrait) { .half { padding: 6px; gap: 4px; border-width: 5px; } .pips i { width: 19px; height: 19px; border-width: 4px; } .msg { font-size: 19px; } .mid { padding: 5px 6px 7px; gap: 3px; } .rule { font-size: 20px; } }
+@media (orientation: landscape) and (max-height: 560px) {
+  #stage { padding: 62px var(--p-sr) var(--p-sb) var(--p-sl); gap: 4px; } .half { grid-template: 1fr auto / minmax(0, 1.5fr) minmax(0, 1fr); padding: 5px 10px; gap: 3px 12px; border-width: 5px; border-radius: 18px; } .card { grid-row: 1 / 3; } .pips { grid-column: 2; grid-row: 1; align-self: end; } .pips i { width: 18px; height: 18px; border-width: 4px; } .msg { grid-column: 2; font-size: 20px; } .item, .side { font-size: min(17dvh, 58px); } .item.long, .item.xlong { font-size: 40px; }
+  .mid { grid-template-columns: 1fr 1fr; padding: 4px 10px 6px; } .rule { font-size: 19px; } .rule.far { order: 1; }
+}
+/* 똑같은 카드가 또 나와도 새로 나온 게 보이게 */
+.card > .item { animation: pop .14s var(--p-out); } @keyframes pop { from { transform: scale(.45); opacity: 0; } } @keyframes blip { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mid.new, .half.fish { animation: none; } .card > .item { animation-name: blip; } }
+#btnQuit { background: #e3e7f0; }

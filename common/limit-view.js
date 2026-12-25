@@ -1,5 +1,6 @@
 // 남은 판 표시, 0판 안내, 처음 한 번 안내. 모든 게임이 같은 화면을 씀 (base.css 필요)
 import { left, bonusLeft, takePitch, testing, RULES } from './limit.js';
+import { appNoPass } from './app.js';
 
 const css = document.createElement('link');
 css.rel = 'stylesheet'; css.href = new URL('./limit.css', import.meta.url).href;
@@ -40,7 +41,7 @@ export function dialog(cls, html) {
 export function showEmpty({ result = false, duo = false, onJoin, onPractice, menu, open = [] } = {}) {
   document.querySelector('dialog.limit')?.close();
   const plus = bonusLeft() ? `<em>끝까지 하면 +${RULES.friendBonus}판</em>` : '';
-  const passes = result && takePitch() ? `<section class="passes"><h3>이용권 <span>준비 중</span></h3>
+  const passes = result && !appNoPass && takePitch() ? `<section class="passes"><h3>이용권 <span>준비 중</span></h3>
       <p><b>파티 이용권</b>방장 한 명만 있으면 하루 동안 그 방 모두 무제한</p>
       <p><b>평생 이용권</b>한 번 사면 계속 무제한, 직접 쓰는 벌칙 칸도 더 많이</p></section>` : '';
   const d = dialog(`empty${passes ? ' two' : ''}`, `<div class="body"><div class="main">

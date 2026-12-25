@@ -1,5 +1,6 @@
 // 하루 무료 판 세기 (기획/출시_과금.md 5번 규격). 화면은 limit-view.js 가 맡고 여기는 규칙만.
 // 시험용 주소(이 탭에서만): ?test 제한 끔 / ?test=0 다시 켬 / ?test=empty 남은 판 0 / ?test=new 처음 연 날로
+import { appFree } from './app.js';
 export const RULES = { on: true, daily: 5, firstDay: 10, friendBonus: 3, friendBonusPerDay: 1, pitchPerDay: 2 };
 export const clock = { now: () => new Date() }; // 시험에서 날짜를 바꿔 끼움
 
@@ -27,7 +28,7 @@ export const testing = () => { try { return sessionStorage.getItem(FREE) === '1'
 const total = s => (s.day === s.firstDay ? RULES.firstDay : RULES.daily) + s.bonus;
 // 셀 필요가 없으면(제한 끔·이용권·시험·저장 막힘) null
 function counted() {
-  if (!RULES.on || hasPass() || testing()) return null;
+  if (!RULES.on || appFree || hasPass() || testing()) return null; // appFree: 앱 판(common/app.js)
   const s = read();
   return s && write(s) ? s : null;
 }

@@ -1,10 +1,11 @@
 // 카카오톡·인스타 같은 앱 안 브라우저에서 열면 카메라가 안 되거나 불안할 수 있어 밖(Safari·Chrome)으로 여는 길을 안내.
 // 주소는 지금 것 그대로라 초대받은 방 번호(?room=)가 남음. 앱마다 동작이 달라 손으로 하는 방법도 늘 같이 적음
 import { dialog } from './limit-view.js';
+import { appNoWeb } from './app.js';
 
 const APPS = [['kakao', /KAKAOTALK/i, '카카오톡'], ['insta', /Instagram/i, '인스타그램'], ['face', /FBAN|FBAV|FB_IAB/, '페이스북'], ['line', /\bLine\//, '라인'], ['naver', /NAVER\(inapp/i, '네이버 앱'], ['daum', /DaumApps/i, '다음 앱'], ['every', /everytimeApp/i, '에브리타임'], ['other', /Android.*; wv\)/, '다른 앱']];
 export function inApp(ua = navigator.userAgent, host = location.hostname) {
-  if (host === 'localhost') return null; // 앱으로 포장한 것은 앱 안 화면이 맞음
+  if (appNoWeb || host === 'localhost') return null; // 앱으로 포장한 것은 앱 안 화면이 맞음
   const hit = APPS.find(a => a[1].test(ua));
   return hit ? { id: hit[0], name: hit[2], android: /Android/i.test(ua) } : null;
 }

@@ -1,17 +1,18 @@
 // 인터넷이 있으면 늘 새 파일, 없으면 저장해 둔 파일. 게임은 한 번 열면 저장됨.
 // 반성문 글꼴(Hippie, 0.7MB)은 처음 졌을 때 받아서 저장됨. icons·fonts 파일이나 SHELL 목록을 바꾸면 VERSION 을, common/vendor(큰 파일) 를 바꾸면 LIBS 숫자를 올림 (저장본을 먼저 쓰므로)
-const VERSION = 16;
+const VERSION = 19;
 const FILES = `camgame-files-${VERSION}`, LIBS = 'camgame-libs-1';
 const SHELL = [
   'index.html', 'privacy.html', 'about.html', 'manifest.webmanifest', 'games/list.js', 'games/table.js',
   'common/base.css', 'common/theme.css', 'common/brand.js', 'common/screens.js', 'common/award.js', 'common/sfx.js',
-  'common/limit.css', 'common/limit.js', 'common/limit-view.js', 'common/limit-game.js', 'common/install.js', 'common/inapp.js', 'common/vision.js',
+  'common/app.js', 'common/limit.css', 'common/limit.js', 'common/limit-view.js', 'common/limit-game.js', 'common/install.js', 'common/inapp.js', 'common/vision.js',
   'common/fx.js', 'common/view.js', 'common/orient.js', 'common/series.js', 'common/invite.js', 'common/challenge.js', 'common/daily.js', 'common/daily-view.js', 'common/records.js', 'common/penalty.js', 'common/party.js', 'common/party-view.js', 'common/party.css', 'common/table.js', 'common/table.css', 'common/table-limit.js', 'common/any.js', 'common/wheel.js', 'common/color.js',
   'common/course.js', 'games/course/index.html', 'games/course/style.css', 'games/course/course.js', 'games/course/card.js',
   'games/party/index.html', 'games/party/style.css', 'games/party/party.js', 'games/duel/logic.js', 'common/camera.js', 'common/net.js', 'common/cam.js', 'common/cam.css',
   'common/fonts/HadaCondensed-ExtraBold.woff2', 'common/fonts/Taebaek.woff2', 'common/fonts/Yareu-Bold.woff2',
   'common/art/duel.svg', 'common/art/zombie.svg', 'common/art/color.svg', 'common/art/snow.svg', 'common/art/slice.svg', 'common/art/lose.svg', 'common/art/party.svg',
   'common/art/stickers/crown.svg', 'common/art/stickers/fire.svg', 'common/art/stickers/sun.svg', 'common/art/stickers/hand.svg', 'common/art/stickers/rainbow.svg', 'common/art/stickers/fish.svg',
+  'common/room.js', 'games/tag/index.html', 'games/tag/style.css', 'games/tag/tag.js', 'games/tag/logic.js', 'games/tag/art.svg',
   'icons/icon-192.png', 'icons/icon-180.png', 'icons/icon-32.png',
   // ── 모임 게임 (도구/등록.mjs 가 씀)
   'games/bait/art.svg',
@@ -120,6 +121,12 @@ const SHELL = [
   'games/marble/logic.js',
   'games/marble/style.css',
   'games/marble/twists.js',
+  'games/mine/art.svg',
+  'games/mine/game.js',
+  'games/mine/index.html',
+  'games/mine/info.js',
+  'games/mine/logic.js',
+  'games/mine/style.css',
   'games/mission/art.svg',
   'games/mission/game.js',
   'games/mission/index.html',

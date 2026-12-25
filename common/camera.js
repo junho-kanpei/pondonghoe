@@ -1,4 +1,5 @@
 // 뒤 카메라 켜기, 화면↔영상 좌표 바꾸기, 가운데 색 읽기, 손바닥으로 가렸는지 알기
+import { appNoWeb } from './app.js';
 export class CameraError extends Error {
   constructor(m) { super(m); globalThis.dispatchEvent?.(new Event('camera-fail')); } // 앱 안 브라우저면 밖으로 여는 안내가 다시 뜸(inapp.js)
 }
@@ -14,7 +15,7 @@ function slowHelp() {
   if (b) return;
   let again = false; try { again = sessionStorage.camSlow === '1'; } catch { /* 저장 막힘 */ }
   p = document.createElement('p'); p.id = 'camSlow'; p.setAttribute('role', 'status');
-  p.textContent = again ? '그래도 안 켜지면 Safari 나 Chrome 에서 열어 주세요.' : '카메라가 늦네요. 허락 창이 떠 있으면 "허용"을, 없으면 "새로 고침"을 눌러요.';
+  p.textContent = again ? (appNoWeb ? '그래도 안 켜지면 앱을 완전히 닫았다가 다시 열어 주세요.' : '그래도 안 켜지면 Safari 나 Chrome 에서 열어 주세요.') : '카메라가 늦네요. 허락 창이 떠 있으면 "허용"을, 없으면 "새로 고침"을 눌러요.';
   b = document.createElement('button'); b.id = 'btnReload'; b.type = 'button'; b.className = 'p-btn'; b.textContent = '새로 고침';
   b.onclick = () => { try { sessionStorage.camSlow = '1'; } catch { /* 저장 막힘 */ } location.reload(); };
   row.before(p); row.prepend(b); if (again) dispatchEvent(new Event('camera-fail')); // 앱 안 브라우저면 밖으로 여는 안내
@@ -26,7 +27,7 @@ export async function startCamera(video, facing) {
 
 async function turnOn(video, facing = 'environment') {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    throw new CameraError('여기서는 카메라를 쓸 수 없어요. 카톡·인스타 안에서 열었다면 Safari 나 Chrome 에서 다시 열어 주세요.');
+    throw new CameraError(appNoWeb ? '여기서는 카메라를 쓸 수 없어요. 앱을 완전히 닫았다가 다시 열어 주세요.' : '여기서는 카메라를 쓸 수 없어요. 카톡·인스타 안에서 열었다면 Safari 나 Chrome 에서 다시 열어 주세요.');
   }
   let stream;
   try {
@@ -36,7 +37,7 @@ async function turnOn(video, facing = 'environment') {
     });
   } catch (e) {
     if (e.name === 'NotAllowedError' || e.name === 'SecurityError') {
-      throw new CameraError('카메라가 막혀 있어요. 주소창 옆 설정에서 카메라를 "허용"으로 바꾸고 "다시 시도"를 눌러 주세요.');
+      throw new CameraError(appNoWeb ? '카메라가 막혀 있어요. 휴대폰 설정에서 이 앱의 카메라를 켜고 "다시 시도"를 눌러 주세요.' : '카메라가 막혀 있어요. 주소창 옆 설정에서 카메라를 "허용"으로 바꾸고 "다시 시도"를 눌러 주세요.');
     }
     if (e.name === 'NotFoundError') throw new CameraError('이 기기에서 카메라를 찾지 못했어요.');
     throw new CameraError('카메라를 켜지 못했어요. 카메라를 쓰는 다른 앱을 끄고 "다시 시도"를 눌러 주세요.');

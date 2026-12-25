@@ -41,6 +41,7 @@
   a.pick img { position: absolute; z-index: 0; right: -4px; bottom: -5px; height: 60px; aspect-ratio: 1; pointer-events: none; } a.pick:focus-visible { outline-offset: -5px; }
   #any { background: var(--p-yellow); color: var(--p-ink); } #any:active { background: #eec000; }
   /* 모임 코스: 이름 한 번 넣고 게임이 이어지는 흐름 (games/course) */
+  #outdoor { position: relative; display: grid; gap: 2px; min-height: 96px; align-content: center; margin: 14px var(--p-sr) 16px var(--p-sl); padding: 10px 104px 12px 16px; border-radius: 18px; background: var(--p-green); color: var(--p-ink); text-decoration: none; overflow: hidden; } #outdoor b { font: 400 30px/1 var(--p-title); letter-spacing: -.02em; } #outdoor small { font: 800 14px/1 var(--p-label); } #outdoor span { font: 600 14px/1.25 var(--p-body); } #outdoor img { position: absolute; right: 4px; bottom: -8px; width: 100px; height: 100px; }
   #course { display: flex; align-items: center; gap: 10px; min-height: 50px; margin: 0 var(--p-sr) 10px var(--p-sl); padding: 4px 14px 6px; border-radius: 16px; background: #fff; color: var(--p-ink); text-decoration: none; } #course b { flex: none; font: 400 25px/1 var(--p-title); letter-spacing: -.02em; white-space: nowrap; } #course span { min-width: 0; font: 800 16px/1.1 var(--p-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #course::after { content: "›"; margin-left: auto; font: 800 24px/1 var(--p-label); padding-bottom: 4px; } #course:active { background: #e6eaf2; } #course.on { background: var(--p-yellow); }
   /* 분류 단추: 밀어도 위에 붙어 있음 */
   #cats { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; padding: max(8px, env(safe-area-inset-top)) var(--p-sr) 8px var(--p-sl); background: var(--p-blue); }
@@ -94,6 +95,7 @@
 <section id="today" class="p-today" aria-label="오늘의 종목"></section>
 <nav id="cats" aria-label="게임 분류" data-strip></nav>
 <div id="list"></div>
+<a id="outdoor" href="games/tag/index.html"><img src="games/tag/art.svg" alt=""><small>밖에서 · 폰 여러 대</small><b>동네 술래잡기</b><span>2~12명, 각자 자기 폰 들고 진짜로 뛰기</span></a>
 <footer><p class="safe">영상은 휴대폰 밖으로 안 나가요</p><button id="install" class="p-text" hidden>홈 화면에 추가</button><a class="p-text" href="privacy.html">개인정보 안내</a><a class="p-text" href="about.html">앱 정보</a></footer>
 <script type="module">
   import { ALL, CATS, FIRST, GAMES, fit } from './games/list.js';

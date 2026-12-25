@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0fa958">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="../../icons/icon-32.png">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<link rel="manifest" href="../../manifest.webmanifest">
+<title>동네 술래잡기</title>
+<link rel="preload" href="../../common/fonts/Taebaek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../common/base.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../common/theme.css">
+<link rel="stylesheet" href="../../common/limit.css">
+<style>@view-transition { navigation: auto; }</style>
+</head>
+<body data-g="tag">
+
+<div id="start" class="p-page p-start">
+  <nav><a class="p-text" href="../../index.html">게임 고르기</a><button id="mute" class="p-text"></button></nav>
+  <div class="art"><img src="art.svg" alt=""></div>
+  <div class="info">
+    <h1 class="p-h1">동네 술래잡기</h1>
+    <p class="lead">각자 자기 폰 들고, 밖에서 진짜로 뛰기</p>
+    <ul class="how"><li>폰이 술래를 뽑고, 동그란 구역 안에서 도망쳐요</li><li>90초마다 번쩍! 서로의 자리가 한 번 찍혀요</li><li>손으로 잡히면 "잡혔어요"를 눌러요</li></ul>
+    <div class="p-acts">
+      <p id="called" class="call wide" hidden></p>
+      <input id="name" class="p-field wide" maxlength="8" placeholder="내 이름(별명)" aria-label="내 이름" autocomplete="off" enterkeyhint="done">
+      <button id="btnHost" class="p-btn wide all">방 만들기</button>
+      <input id="code" class="p-field" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="방 번호" aria-label="방 번호 6자리" autocomplete="off">
+      <button id="btnJoin" class="p-btn w">들어가기</button>
+      <button id="btnBack" class="p-text wide" hidden>하던 방으로 돌아가기</button>
+    </div>
+    <p id="startLine" class="tip"></p>
+    <p class="tip">2~12명, 폰은 한 사람에 한 대. 차가 없는 공원·운동장에서, 아이는 어른과 같이.</p>
+  </div>
+</div>
+
+<div id="lobby" class="p-page" hidden>
+  <header><button id="btnLeave" class="p-text">나가기</button><b id="lobbyTitle">기다리는 방</b><span id="netChip" class="chip"></span></header>
+  <section id="invite">
+    <canvas id="qr" width="164" height="164" aria-label="방 주소 QR"></canvas>
+    <div><small>방 번호</small><b id="tagCode" class="p-num"></b><button id="btnInvite" class="p-btn w">초대 보내기</button><p id="inviteSay" role="status"></p></div>
+  </section>
+  <ul id="people" aria-label="들어온 사람"></ul>
+  <section id="setup" hidden>
+    <h2>놀이 시간</h2><div class="p-seg" id="segMinutes" role="radiogroup" aria-label="놀이 시간"></div>
+    <h2>구역 크기 <small>방장이 선 곳이 가운데</small></h2><div class="p-seg" id="segRadius" role="radiogroup" aria-label="구역 크기"></div>
+    <h2>잡히면</h2><div class="p-seg" id="segMode" role="radiogroup" aria-label="잡히면"></div>
+    <h2>술래</h2><div class="p-seg" id="segIts" role="radiogroup" aria-label="술래 수"></div>
+  </section>
+  <p id="rulesLine"></p>
+  <div id="chips"><span id="gpsChip" class="chip"></span><span id="wakeChip" class="chip"></span><span id="batChip" class="chip" hidden></span></div>
+  <p id="lobbyTip">밖에서 할 거라면 와이파이를 끄고(모바일 데이터로) 들어와 보세요. 여기서 이어지면 밖에서도 이어져요.</p>
+  <footer><p id="lobbySay" role="status"></p><button id="btnReady" class="p-btn">준비 완료</button><button id="btnStart" class="p-btn" hidden>시작!</button></footer>
+</div>
+
+<div id="play" hidden>
+  <header>
+    <span id="roleTag"></span>
+    <b id="clock" class="p-num" aria-label="남은 시간">0:00</b>
+    <span id="leftTag"></span>
+  </header>
+  <div id="radarBox"><canvas id="radar"></canvas>
+    <p id="toast" role="status" hidden></p>
+    <p id="warn" role="alert" hidden></p>
+    <button id="btnZoom" type="button">전체</button>
+    <p id="flashIn"></p>
+  </div>
+  <p id="status"><span id="accTag"></span><span id="linkTag"></span></p>
+  <footer>
+    <button id="btnPeople" class="mini" type="button">사람들</button>
+    <button id="btnCatch" class="p-btn y" type="button"></button>
+    <button id="btnChat" class="mini" type="button">한마디</button>
+  </footer>
+  <div id="cover" hidden><b id="coverBig"></b><p id="coverText"></p><span id="coverSub"></span></div>
+</div>
+
+<div id="over" class="p-page p-blue" hidden>
+  <h2 id="overTitle" class="p-h1"></h2>
+  <p id="overText"></p>
+  <ol id="rank"></ol>
+  <p id="overLine" class="limit-line" role="status"></p>
+  <div class="p-acts">
+    <button id="btnAgain" class="p-btn y wide">한 판 더</button>
+    <p id="overWait" class="wide" hidden>방장이 "한 판 더"를 누르면 이어져요.</p>
+    <a id="btnMenu" class="p-btn w wide" href="../../index.html">게임 고르기</a>
+  </div>
+</div>
+
+<script type="module" src="tag.js"></script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 // 두 휴대폰 연결 (PeerJS + WebRTC). 게임 상태 글자만 주고받고 영상은 보내지 않음.
+import { appNoWeb } from './app.js';
 const PEERJS = new URL('./vendor/peerjs.min.js', import.meta.url).href; // 1.5.4 고정
 
 function loadPeerJs() {
@@ -19,7 +20,7 @@ const MESSAGES = {
   'peer-unavailable': '지금은 그 방이 없어요. 번호가 맞는지, 방을 만든 친구가 게임 화면을 켜 두었는지 확인해 주세요.',
   'network': '연결 서버에 닿지 않아요. 인터넷을 확인해 주세요.',
   'server-error': '연결 서버가 잠깐 쉬고 있어요. 조금 뒤에 다시 해 주세요.',
-  'browser-incompatible': '이 브라우저는 연결을 지원하지 않아요. Safari 나 Chrome 을 써 주세요.',
+  'browser-incompatible': appNoWeb ? '이 기기에서는 연결이 안 돼요. 한 폰으로 같이 하는 게임을 골라 주세요.' : '이 브라우저는 연결을 지원하지 않아요. Safari 나 Chrome 을 써 주세요.',
   'full': '이미 두 명이 들어간 방이에요. 새 방을 만들어 주세요.',
 };
 const fail = e => new Error(MESSAGES[e?.type] || '두 휴대폰이 서로 닿지 못했어요. 같은 와이파이로 바꾸고 다시 해 보세요.');

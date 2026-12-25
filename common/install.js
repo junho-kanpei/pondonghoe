@@ -1,5 +1,6 @@
 // 홈 화면에 설치: 서비스워커 등록과 설치 단추
 import { dialog } from './limit-view.js';
+import { appNoWeb } from './app.js';
 
 const app = matchMedia('(display-mode: standalone), (display-mode: fullscreen)');
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -24,7 +25,7 @@ export function showIphoneGuide() {
 // 설치할 수 있을 때만 단추를 보여 줌
 export function installButton(btn) {
   btn.hidden = true;
-  if (installed()) return;
+  if (installed() || appNoWeb) return; // 앱 판에서는 설치 단추가 필요 없음
   let ask = null;
   if (iphone) btn.hidden = false;
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; btn.hidden = false; });

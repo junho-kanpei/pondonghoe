@@ -16,6 +16,8 @@ function loadPeerJs() {
 const hostId = (game, code) => `camgames-v1-${game}-${code}`;
 export const newCode = (rand = Math.random) => String(Math.floor(100000 + rand() * 900000)); // 6자리: 위치를 주고받는 방이라 길게
 export const QUIET = 12000, STEP = 2000;
+// 여럿이 방은 "바로 잇기"만 씀: 주소 확인(STUN)만 적고 중계(TURN) 서버는 적지 않음 → 게임 내용이 다른 서버를 거치는 일이 없음
+const ICE = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] } };
 
 export const MESSAGES = {
   'peer-unavailable': '지금은 그 방이 없어요. 번호가 맞는지, 방장이 게임 화면을 켜 두었는지 확인해 주세요.',
@@ -23,12 +25,12 @@ export const MESSAGES = {
   'server-error': '연결 서버가 잠깐 쉬고 있어요. 조금 뒤에 다시 해 주세요.',
   'socket-error': '연결 서버가 잠깐 쉬고 있어요. 조금 뒤에 다시 해 주세요.',
   'browser-incompatible': appNoWeb ? '이 기기에서는 연결이 안 돼요.' : '이 브라우저는 연결을 지원하지 않아요. Safari 나 Chrome 을 써 주세요.',
-  direct: '방장 폰과 바로 이어지지 않아요. 둘 다 같은 와이파이(또는 한 사람의 핫스팟)에 붙은 뒤 다시 해 보세요.',
+  direct: '방장 폰과 바로 이어지지 않아요. 아래 "연결이 안 돼요?"를 눌러 차례대로 해 보세요.',
 };
 export const explain = e => MESSAGES[e?.type] || MESSAGES.direct;
 
 const openPeer = (id, ms = 12000) => new Promise((resolve, reject) => {
-  const p = id ? new window.Peer(id) : new window.Peer();
+  const p = id ? new window.Peer(id, ICE) : new window.Peer(ICE);
   const t = setTimeout(() => { p.destroy(); reject({ type: 'network' }); }, ms);
   p.once('open', () => { clearTimeout(t); resolve(p); });
   p.once('error', e => { clearTimeout(t); p.destroy(); reject(e); });

@@ -26,6 +26,6 @@ window.__pose = table({
       view('caught', make('div', 'same', pic('tiny', POSES[g.me][0]), make('h2', '', `${name(g.me)} 했거나 안 한 사람 톡!`)), hold(box, 0.25), hold(ok, 0.6)); await press(ok); over = settle(g, set);
     }
     const lose = losers(g), order = P.map((_, i) => i).sort((a, b) => g.hits[a] - g.hits[b]), clean = g.hits.filter(h => !h).length, best = T.record(g.k, `최고 ${g.k}번째까지`);
-    return { title: lose.length ? '지뢰 밟았다!' : '모두 똑같아!', who: lose, say: `${lose.length ? `폰이랑 마음이 너무 잘 통해요.` : '벌칙 없음!'}${clean ? ` 한 번도 안 걸린 사람 ${clean}명.` : ''}${best && g.k > 5 ? ' 제일 오래 버틴 판!' : ''}`, rows: order.map(i => [`${order.filter(j => g.hits[j] < g.hits[i]).length + 1}등`, P[i], `${g.hits[i]}번`, lose.includes(i)]) };
+    return { title: lose.length ? '지뢰 밟았다!' : '모두 똑같아!', who: lose, say: `${lose.length ? `폰이랑 마음이 너무 잘 통해요.` : '벌칙 없음!'}${clean ? ` 한 번도 안 걸린 사람 ${clean}명.` : ''}${best && g.k > 5 ? ' 제일 오래 버틴 판!' : ''}`, rows: order.map(i => [`${order.filter(j => g.hits[j] < g.hits[i]).length + 1}등`, P[i], `${g.hits[i]}번 걸림`, lose.includes(i)]) };
   },
 });

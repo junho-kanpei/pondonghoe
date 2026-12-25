@@ -26,6 +26,9 @@ let mode = null, S = null, room = null, link = null, V = null, off = 0, myN = nu
 let joined = false, ready = false, watching = false, safeSeen = false, dirty = true, lastPush = 0, lastSave = 0, fails = 0, downAt = 0, lostOver = false;
 let hostClosed = false, savedPhase = '', seenLog = 0, prevPhase = null, zoom = 'wide', lastSent = 0, askOpen = false, toastTimer = 0, hiddenAt = 0, nearAt = 0;
 const keys = new Map(), seat = new Map(); // 방장: 연결 ↔ 자리 번호
+const knocks = new Map();                 // 방장: 아직 안 받은 사람의 연결 → 두드림 번호. 이 연결로는 '기다려요' 말고 아무것도 안 보냄
+let knocking = false, startSure = 0, noteUntil = 0;
+const lobbyNote = text => { noteUntil = Date.now() + 7000; $('lobbySay').textContent = text; }; // 잠깐 떠 있어야 하는 알림(1초마다 다시 그려도 안 지워지게)
 const now = () => Date.now() + off;      // 방장 폰 시계
 
 // ───────── 위치·화면 켜 두기·나침반
@@ -45,9 +48,19 @@ function geoStart(wait = 12000) {
     setTimeout(() => end(geo.state === 'on'), wait);
   });
 }
-const onFix = p => { geo.fix = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now(), dir: Number.isFinite(p.coords.heading) && p.coords.speed > 0.7 ? p.coords.heading : null }; geo.state = 'on'; geo.err = 0; };
+const onFix = p => {
+  // 좋은 자리를 받은 직후에 오는 아주 흐린 자리(기지국 추정, 수백 m 튐)는 버림. 15초 넘게 좋은 자리가 없으면 흐린 것이라도 씀
+  if (geo.fix && p.coords.accuracy > 100 && geo.fix.acc <= 100 && Date.now() - geo.fix.t < 15000) return;
+  geo.fix = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now(), dir: Number.isFinite(p.coords.heading) && p.coords.speed > 0.7 ? p.coords.heading : null }; geo.state = 'on'; geo.err = 0; };
 // 가만히 서 있으면 새 위치 소식이 안 올 수 있어서, 8초 넘게 조용하면 한 번 물어봄(위치가 살아 있는지 확인)
 setInterval(() => { if (geo.id != null && geo.fix && !document.hidden && Date.now() - geo.fix.t > 8000) navigator.geolocation.getCurrentPosition(onFix, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 }); }, 5000);
+// 화면이 꺼졌다 켜지거나 다른 앱에 다녀오면 위치 소식이 끊긴 채일 때가 있음(특히 아이폰): 지켜보기를 새로 걸고 바로 한 번 물어봄
+function geoWake() {
+  if (geo.id == null || !navigator.geolocation) return;
+  navigator.geolocation.clearWatch(geo.id);
+  geo.id = navigator.geolocation.watchPosition(p => { onFix(p); chips(); }, e => { if (e.code === 1) { geoStop(); geo.state = 'denied'; } else geo.err = e.code; chips(); }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+  navigator.geolocation.getCurrentPosition(p => { onFix(p); chips(); }, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+}
 function geoStop() { if (geo.id != null) navigator.geolocation.clearWatch(geo.id); geo.id = null; geo.fix = null; geo.state = 'idle'; }
 let wake = null, wakeWant = false, wakeOk = null;
 async function wakeOn() {
@@ -88,7 +101,8 @@ const ROLE = { it: '술래', run: '도망자', out: '잡힘', watch: '구경' };
 function session() { if (mode) store.set('tagSession', { role: mode, code, name: me.name, ready, watching, safeSeen, ts: Date.now() }); }
 function reset() {
   if (mode === 'host' && room) for (const key of keys.keys()) room.send(key, { t: 'closed' }); // 새로 고침(bye)과 달리 '방을 닫음'
-  room?.close(); link?.close(); hostClosed = false; room = link = S = V = null; mode = null; myN = null; joined = ready = watching = false; off = 0; code = ''; keys.clear(); seat.clear(); lostOver = false; downAt = 0; prevPhase = null; seenLog = 0;
+  if (mode === 'host' && room) for (const key of knocks.keys()) room.send(key, { t: 'closed' });
+  room?.close(); link?.close(); hostClosed = false; knocks.clear(); knocking = false; startSure = 0; noteUntil = 0; $('btnJoin').textContent = '들어가기'; $('btnHost').disabled = $('btnJoin').disabled = false; room = link = S = V = null; mode = null; myN = null; joined = ready = watching = false; off = 0; code = ''; keys.clear(); seat.clear(); lostOver = false; downAt = 0; prevPhase = null; seenLog = 0;
   store.del('tagSession'); store.del('tagHost'); geoStop(); wakeOff(); document.querySelector('dialog.tagsheet')?.close();
   const u = new URL(location.href); if (u.searchParams.has('room')) { u.searchParams.delete('room'); history.replaceState(null, '', u); }
   $('called').hidden = true; $('start').classList.remove('asked'); $('startLine').classList.remove('bad'); $('startLine').textContent = startLine(GAME); show('start');
@@ -104,7 +118,7 @@ async function host(resume) {
     room = await openRoom(GAME, { onData: hostData, onLeave: hostLeave, onServer: () => { dirty = true; } }, { code: resume?.code });
   } catch (e) { mode = null; $('btnHost').disabled = $('btnJoin').disabled = false; store.del('tagSession'); store.del('tagHost'); return fail(e.message); }
   $('btnHost').disabled = $('btnJoin').disabled = false;
-  code = room.code; S = resume?.state || L.create();
+  code = room.code; S = resume?.state || L.create(); S.waiting = []; // 다시 열면 두드리던 사람은 다시 두드림
   if (!resume) L.join(S, me.pid, me.name, Date.now(), { host: true });
   const p = S.players.find(x => x.host); p.on = true; myN = p.n; joined = true;
   if (S.phase === 'lobby') { p.ready = ready && (watching || geo.state === 'on'); ready = p.ready; }
@@ -113,8 +127,12 @@ async function host(resume) {
 function hostData(key, m) {
   const t = Date.now();
   if (m.t === 'hi') {
-    if (keys.has(key)) return; // 한 연결로는 한 사람만(가짜 사람으로 방 채우기 막기)
-    const r = L.join(S, m.pid, m.name, t);
+    if (keys.has(key) || knocks.has(key)) return; // 한 연결로는 한 사람만(가짜 사람으로 방 채우기 막기)
+    const r = L.knock(S, m.pid, m.name, t);
+    if (r.wait) { // 새 사람: 방장이 받기 전에는 '기다려요' 한마디만 감. 명단·이름·위치는 안 감
+      for (const [k, id] of knocks) if (id === r.wait) { knocks.delete(k); room.drop(k); }
+      knocks.set(key, r.wait); room.send(key, { t: 'wait' }); vibrate([60, 60, 60]); dirty = true; return;
+    }
     if (r.no) { room.send(key, { t: 'no', why: r.no }); return void setTimeout(() => room?.drop(key), 600); }
     const old = seat.get(r.n); if (old && old !== key) { keys.delete(old); room.send(old, { t: 'no', why: 'twice' }); setTimeout(() => room?.drop(old), 600); } // 같은 번호표로 둘: 먼저 것은 내보냄(서로 밀어내기 반복 막기)
     keys.set(key, r.n); seat.set(r.n, key); room.send(key, { t: 'ok', you: r.n, code }); dirty = true; return;
@@ -133,7 +151,17 @@ function act(n, m, t = Date.now()) {
   else return;
   if (m.t !== 'pos') dirty = true;
 }
+// 방장이 받기·거절
+function letIn(id, yes) {
+  const key = [...knocks].find(([, v]) => v === id)?.[0];
+  if (key != null) knocks.delete(key);
+  const no = why => { if (key != null) { room.send(key, { t: 'no', why }); setTimeout(() => room?.drop(key), 600); } };
+  if (!yes || key == null) { L.refuse(S, id, { ban: !yes }); no('refused'); }
+  else { const r = L.admit(S, id, Date.now()); if (r.no) no(r.no); else { keys.set(key, r.n); seat.set(r.n, key); room.send(key, { t: 'ok', you: r.n, code }); } }
+  dirty = true; hostTick();
+}
 function hostLeave(key, bye) {
+  if (knocks.has(key)) { L.refuse(S, knocks.get(key), { ban: false }); knocks.delete(key); dirty = true; return; } // 두드리다 그만둠
   const n = keys.get(key); if (n == null) return;
   keys.delete(key); if (seat.get(n) === key) { seat.delete(n); L.leave(S, n, Date.now(), { bye }); }
   dirty = true;
@@ -153,10 +181,14 @@ function hostTick() {
 }
 function hostStart() {
   const say = L.startable(S); if (!say.ok) return;
-  if (!geo.fix || Date.now() - geo.fix.t > 30000) return void ($('lobbySay').textContent = '방장 위치를 아직 못 찾았어요. 하늘이 보이는 곳에서 잠깐 기다려 주세요.');
+  if (!geo.fix || Date.now() - geo.fix.t > 30000) return void lobbyNote('방장 위치를 아직 못 찾았어요. 하늘이 보이는 곳에서 잠깐 기다려 주세요.');
+  // 방장 위치가 흐리면 구역 가운데가 엉뚱한 곳에 찍힘: 한 번 말리고, 10초 안에 다시 누르면 그대로 시작
+  if (geo.fix.acc > 50 && Date.now() - startSure > 10000) { startSure = Date.now(); return void lobbyNote(`방장 위치가 흐려요(±${Math.round(geo.fix.acc)}m). 구역 가운데가 어긋날 수 있어요. 하늘이 보이는 곳에서 잠깐 기다리거나, 한 번 더 누르면 그대로 시작해요.`); }
   if (!beginTable(GAME)) return void showEmpty({ result: S.round > 0, menu: new URL('../../index.html', import.meta.url).href, open: openGames() });
   played(GAME);
-  L.start(S, Date.now(), { lat: geo.fix.lat, lng: geo.fix.lng }); lastSent = 0; dirty = true; hostTick();
+  if (!L.start(S, Date.now(), { lat: geo.fix.lat, lng: geo.fix.lng })) return;
+  for (const key of knocks.keys()) { room.send(key, { t: 'no', why: 'started' }); setTimeout(() => room?.drop(key), 600); } knocks.clear();
+  lastSent = 0; dirty = true; hostTick();
 }
 
 // ───────── 손님
@@ -170,17 +202,21 @@ function guest(room6, resume) {
     onData: guestData,
     onState: s => {
       if (s.up) { fails = 0; downAt = 0; return; }
-      if (!joined) { if (s.error && (s.error === 'peer-unavailable' || ++fails >= 2)) { const text = s.text; reset(); $('code').value = room6; fail(text); $('btnHost').disabled = $('btnJoin').disabled = false; } return; }
+      if (!joined) { if (s.error && (s.error === 'peer-unavailable' || ++fails >= 2)) { const text = s.text, err = s.error; reset(); $('code').value = room6; fail(text); if (err === 'direct') askHelp(); } return; }
       if (!downAt) downAt = Date.now();
     },
   });
 }
 function guestData(m) {
-  if (m.t === 'ok') {
+  if (m.t === 'wait') { // 방장이 받아 줄 때까지: 아직 아무것도 못 받음
+    knocking = true; $('startLine').classList.remove('bad'); $('startLine').textContent = '방장이 받아 주기를 기다리는 중… 방장에게 내 이름을 말해 주세요.';
+    $('btnJoin').textContent = '기다리기 취소'; $('btnJoin').disabled = false;
+  } else if (m.t === 'ok') {
+    knocking = false; $('btnJoin').textContent = '들어가기';
     myN = m.you; joined = true; lastSent = 0; /* 다시 붙었으면 내 자리부터 다시 보냄 */ $('btnHost').disabled = $('btnJoin').disabled = false; session();
     if (ready) send({ t: 'ready', on: true, watch: watching, gps: geo.state === 'on', acc: geo.fix?.acc });
   } else if (m.t === 'no') {
-    const text = { started: '이미 시작한 방이에요. 이번 판이 끝나면 방장에게 새 방을 부탁해요.', full: `방이 꽉 찼어요(최대 ${R.max}명).`, bad: '들어갈 수 없어요. 새로 고침하고 다시 해 주세요.', kicked: '방장이 내보낸 방이에요.', twice: '같은 이름표로 다른 창에서 들어와서 이 창은 나왔어요.' }[m.why] || '들어갈 수 없어요.';
+    const text = { started: '이미 시작한 방이에요. 이번 판이 끝나면 방장에게 새 방을 부탁해요.', full: `방이 꽉 찼어요(최대 ${R.max}명).`, bad: '들어갈 수 없어요. 새로 고침하고 다시 해 주세요.', kicked: '방장이 내보낸 방이에요.', refused: '방장이 받지 않았어요. 방장에게 내 이름을 말하고 새 방 번호를 받아요.', busy: '기다리는 사람이 많아요. 잠깐 뒤에 다시 해 주세요.', gone: '다시 들어가기를 눌러 주세요.', twice: '같은 이름표로 다른 창에서 들어와서 이 창은 나왔어요.' }[m.why] || '들어갈 수 없어요.';
     reset(); fail(text); $('btnHost').disabled = $('btnJoin').disabled = false;
   } else if (m.t === 'v' && joined) { const v = L.sanitize(m.v); if (!v) return; if (lostOver) { lostOver = false; prevPhase = null; } V = v; off = V.now - Date.now(); render(); }
   else if (m.t === 'closed') roomClosed();
@@ -195,6 +231,20 @@ function roomClosed() {
 }
 // 내가 한 일 보내기
 function send(m) { if (mode === 'host') { act(myN, m); hostTick(); return true; } return !!link?.send(m); }
+
+// 연결이 안 될 때 할 일(쉬운 것부터). 중계 서버가 없어서 폰끼리 바로 이어져야 함
+function askHelp() {
+  const d = sheet('help', `<h2 id="limitTitle">연결이 안 될 때</h2><ol>
+    <li>방장 폰에 이 게임의 "기다리는 방"이 켜져 있는지, 방 번호 6자리가 맞는지 봐요.</li>
+    <li>내 폰과 방장 폰 모두 비행기 모드를 5초 켰다 끄고, 다시 "들어가기"를 눌러요.</li>
+    <li>한쪽만 와이파이라면 둘 다 와이파이를 끄고(모바일 데이터로) 해 봐요.</li>
+    <li>그래도 안 되면 방장을 바꿔요. 다른 사람(되도록 통신사가 다른 폰)이 방을 새로 만들어요.</li>
+    <li>집·가게 안이라면 모두 같은 와이파이에 붙으면 거의 돼요.</li></ol>
+    <p class="fine"><b>왜 안 되나요</b>이 게임은 중간 서버 없이 폰끼리 바로 이어져요. 통신사 데이터끼리는 통신사 조합에 따라 바로 잇기가 막힐 때가 있어요. 위 방법으로도 안 되면 그 폰 조합으로는 아직 할 수 없어요.</p>
+    <p class="fine"><b>핫스팟은요</b>한 사람 핫스팟에 다 같이 붙으면 이어지지만, 핫스팟은 가까이(수십 m)에서만 닿아서 넓게 뛰는 놀이에는 맞지 않아요.</p>
+    <div class="row"><button class="big" data-do="close">알겠어요</button></div>`);
+  d.addEventListener('click', e => { if (e.target.closest('[data-do]')) d.close(); });
+}
 
 // ───────── 준비(안전 약속 → 위치 허락)
 function askSafety() {
@@ -265,13 +315,16 @@ function renderLobby() {
   $('tagCode').textContent = `${code.slice(0, 3)} ${code.slice(3)}`;
   $('people').innerHTML = V.players.map(x => `<li data-n="${x.n}" class="${x.on ? '' : 'off'}${x.n === myN ? ' me' : ''}"><i style="background:${x.color}"></i><b>${esc(x.name)}</b>${x.host ? '<span class="tagc">방장</span>' : ''}${x.n === myN ? '<span class="tagc">나</span>' : ''}
     <em>${!x.on ? '끊김' : x.ready ? (x.watch ? '구경만' : `준비 완료${x.acc ? ` ±${x.acc}m` : ''}`) : '준비 전'}</em>${isHost && !x.host ? `<button type="button" class="out" data-kick="${x.n}" aria-label="${esc(x.name)} 내보내기">내보내기</button>` : ''}</li>`).join('');
+  const kn = $('knocks'), wait = isHost ? V.waiting || [] : []; kn.hidden = !wait.length;
+  const kh = wait.map(w => `<li data-w="${w.id}"><b>${esc(w.name)}</b><em>들어오고 싶어 해요</em><button type="button" class="yes" data-let="${w.id}">받기</button><button type="button" class="out" data-no="${w.id}" aria-label="${esc(w.name)} 거절">거절</button></li>`).join('');
+  if (kn.dataset.h !== kh) { kn.dataset.h = kh; kn.innerHTML = wait.length ? `<li class="head">아는 이름만 받아 주세요. 받기 전에는 아무것도 안 보여요.</li>${kh}` : ''; }
   $('setup').hidden = !isHost;
   if (isHost) { seg('segMinutes', 'minutes', L.CHOICES.minutes.map(v => [v, `${v}분`])); seg('segRadius', 'radius', L.CHOICES.radius.map(v => [v, `${v}m`])); seg('segMode', 'mode', [['hold', '구경하기'], ['spread', '술래 편 되기']]); seg('segIts', 'its', [[0, '알아서'], [1, '1명'], [2, '2명']]); }
   $('rulesLine').textContent = cfgLine(V.cfg);
   const r = $('btnReady'), s = $('btnStart'), mineReady = !!p?.ready;
   r.textContent = mineReady ? (isHost ? '준비 취소' : '준비 완료! (취소)') : '준비 완료'; r.classList.toggle('w', mineReady);
   s.hidden = !isHost; s.disabled = !V.startable.ok; r.hidden = isHost && mineReady && V.startable.ok;
-  const say = $('lobbySay'); if (!/위치/.test(say.textContent) || mineReady) say.textContent = !link?.up && mode === 'guest' ? '방장과 끊겼어요. 다시 잇는 중…' : mineReady ? (isHost ? (V.startable.ok ? '모르는 이름이 없으면, 가운데에 서서 시작!' : V.startable.why) : '방장이 시작하면 3, 2, 1!') : V.players.length < 2 ? '친구에게 방 번호나 QR 을 보여 주세요' : '준비를 눌러 주세요';
+  const say = $('lobbySay'); if (Date.now() >= noteUntil && (!/위치/.test(say.textContent) || mineReady)) say.textContent = !link?.up && mode === 'guest' ? '방장과 끊겼어요. 다시 잇는 중…' : mineReady ? (isHost ? (V.startable.ok ? '모르는 이름이 없으면, 가운데에 서서 시작!' : V.startable.why) : '방장이 시작하면 3, 2, 1!') : V.players.length < 2 ? '친구에게 방 번호나 QR 을 보여 주세요' : '준비를 눌러 주세요';
   $('netChip').textContent = mode === 'host' ? (room.server ? `${V.players.filter(x => x.on).length}/${R.max}명` : '연결 서버 끊김') : link?.up ? `${V.players.filter(x => x.on).length}/${R.max}명` : '끊김';
   chips();
 }
@@ -432,12 +485,14 @@ function askCaught() {
 
 // ───────── 단추
 $('btnHost').onclick = () => host();
-const joinNow = () => { const v = $('code').value.replace(/\D/g, ''); if (v.length !== 6) { $('code').classList.remove('bad'); void $('code').offsetWidth; $('code').classList.add('bad'); return fail('방 번호 6자리를 넣어 주세요.'); } guest(v); };
+const joinNow = () => { if (knocking) { reset(); return; } const v = $('code').value.replace(/\D/g, ''); if (v.length !== 6) { $('code').classList.remove('bad'); void $('code').offsetWidth; $('code').classList.add('bad'); return fail('방 번호 6자리를 넣어 주세요.'); } guest(v); };
 $('btnJoin').onclick = joinNow;
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') joinNow(); });
 $('btnLeave').onclick = () => { if (mode === 'host' && V?.players.length > 1 && !$('btnLeave').dataset.sure) { $('btnLeave').dataset.sure = 1; $('btnLeave').textContent = '진짜 나가기(방이 닫혀요)'; setTimeout(() => { delete $('btnLeave').dataset.sure; $('btnLeave').textContent = '나가기'; }, 3000); return; } reset(); };
 $('btnReady').onclick = () => { if (mine()?.ready) return unready(); if (safeSeen) getReady(watching); else askSafety(); };
 $('btnStart').onclick = hostStart;
+$('btnHelp').onclick = askHelp;
+$('knocks').addEventListener('click', e => { const b = e.target.closest('[data-let],[data-no]'); if (!b || mode !== 'host') return; letIn(+(b.dataset.let ?? b.dataset.no), b.dataset.let != null); });
 $('btnMenu').addEventListener('click', () => reset()); // 메뉴로 나가면 손님에게 알리고 내 기록도 지움
 $('people').addEventListener('click', e => { const b = e.target.closest('[data-kick]'); if (!b || mode !== 'host') return; const n = +b.dataset.kick, key = seat.get(n); if (key) { room.send(key, { t: 'kick' }); keys.delete(key); seat.delete(n); setTimeout(() => room?.drop(key), 500); } L.kick(S, n); dirty = true; hostTick(); });
 $('btnInvite').onclick = async () => {
@@ -454,10 +509,12 @@ soundButton($('mute'));
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hiddenAt = Date.now(); return; }
   if (wakeWant) wakeOn();
+  geoWake(); lastSent = 0; // 돌아오면 위치를 새로 걸고, 내 자리를 바로 다시 보냄
   const gone = hiddenAt ? Math.round((Date.now() - hiddenAt) / 1000) : 0; hiddenAt = 0;
   if (gone >= 5 && V && V.phase !== 'lobby' && V.phase !== 'over' && mine()?.role !== 'watch') toast(`화면이 꺼진 ${gone}초 동안 내 위치가 멈춰 있었어요`, 6000);
   if (mode === 'host') hostTick();
 });
+addEventListener('pageshow', e => { if (e.persisted) { if (wakeWant) wakeOn(); geoWake(); lastSent = 0; } }); // 뒤로 가기 등으로 얼었다 살아난 화면
 let wasUp = null;
 setInterval(() => { if (mode === 'host') hostTick(); frame(); if (mode === 'guest' && V?.phase === 'lobby' && wasUp !== !!link?.up) { wasUp = !!link?.up; renderLobby(); } }, 250);
 // 손님: 방장이 오래 안 돌아오면(기다리는 방 3분) 처음으로
@@ -476,4 +533,4 @@ const old = store.get('tagSession'), asked = new URLSearchParams(location.search
 if (old && Date.now() - old.ts < 15 * 60000 && /^\d{6}$/.test(old.code || '') && (!/^\d{6}$/.test(asked) || asked === old.code)) resume(old); // 다른 방 초대 주소면 초대가 먼저
 else if (/^\d{6}$/.test(asked)) { $('code').value = asked; $('start').classList.add('asked'); $('called').hidden = false; $('called').innerHTML = `친구가 불렀어요! <b>${asked.slice(0, 3)} ${asked.slice(3)}번 방</b>`; }
 firstNotice().then(offerOutside); registerWorker();
-window.__tag = { get V() { return V; }, get S() { return S; }, get mode() { return mode; }, get n() { return myN; }, get up() { return mode === 'host' ? !!room : !!link?.up; }, get joined() { return joined; }, geo, get code() { return code; }, rules: R };
+window.__tag = { get V() { return V; }, get S() { return S; }, get mode() { return mode; }, get n() { return myN; }, get up() { return mode === 'host' ? !!room : !!link?.up; }, get joined() { return joined; }, geo, get code() { return code; }, get knocking() { return knocking; }, rules: R };

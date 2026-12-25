@@ -24,7 +24,7 @@ export const CHOICES = { minutes: [10, 15, 20, 30], radius: [100, 200, 300, 500]
 export const COLORS = ['#ffd21e', '#ff9ccb', '#5cc8ff', '#7ee08a', '#ff8a3d', '#c9a3ff', '#fff', '#ff6b5e', '#4fe0d0', '#f5b6ff', '#b8f04a', '#9fb4ff'];
 
 export function create(cfg = {}) {
-  return { phase: 'lobby', cfg: { minutes: 15, radius: 200, mode: 'hold', its: 0, ...cfg }, players: [], seq: 0, log: [], asks: {}, denied: {}, banned: [], round: 0, center: null, lastIts: [], chatAt: {} };
+  return { phase: 'lobby', cfg: { minutes: 15, radius: 200, mode: 'hold', its: 0, ...cfg }, players: [], seq: 0, log: [], asks: {}, denied: {}, banned: [], waiting: [], wseq: 0, round: 0, center: null, lastIts: [], chatAt: {} };
 }
 const byN = (s, n) => s.players.find(p => p.n === n);
 export const player = byN;
@@ -60,6 +60,32 @@ export function leave(s, n, now, { bye = false } = {}) {
   if (s.phase === 'lobby' && bye && !p.host) { s.players = s.players.filter(x => x !== p); return; }
   p.on = false; p.seen = now; if (s.phase === 'lobby') p.ready = false;
 }
+// 문 두드리기(입장 승인): 새 사람은 방장이 "받기"를 누를 때까지 명단에 없음 → 아무것도 받지 못함(이름·명단·위치 전부)
+// 이미 명단에 있는 번호표(다시 붙는 사람)와 방장은 바로 들어옴
+export function knock(s, pid, name, now, opt = {}) {
+  if (typeof pid !== 'string' || pid.length < 8 || pid.length > 64) return { no: 'bad' };
+  if (opt.host || s.players.some(p => p.pid === pid)) return join(s, pid, name, now, opt);
+  if (s.phase !== 'lobby') return { no: 'started' };
+  if (s.banned?.includes(pid)) return { no: 'kicked' };
+  if (s.players.length >= RULES.max) return { no: 'full' };
+  const w = (s.waiting ||= []), old = w.find(x => x.pid === pid);
+  if (old) { old.name = cleanName(name) || old.name; return { wait: old.id }; }
+  if (w.length >= RULES.max) return { no: 'busy' };
+  s.wseq = (s.wseq || 0) + 1; w.push({ id: s.wseq, pid, name: cleanName(name) || '이름 없음', t: now });
+  return { wait: s.wseq };
+}
+// 방장이 받기: 이때 비로소 명단에 들어감
+export function admit(s, id, now) {
+  const w = (s.waiting || []).find(x => x.id === id); if (!w) return { no: 'gone' };
+  s.waiting = s.waiting.filter(x => x !== w);
+  return { ...join(s, w.pid, w.name, now), pid: w.pid };
+}
+// 방장이 거절: 그 번호표는 이 방에 다시 못 두드림. 스스로 그만둔 것(ban = false)은 그냥 지움
+export function refuse(s, id, { ban = true } = {}) {
+  const w = (s.waiting || []).find(x => x.id === id); if (!w) return null;
+  s.waiting = s.waiting.filter(x => x !== w); if (ban) (s.banned ||= []).push(w.pid);
+  return w.pid;
+}
 export function kick(s, n) { const p = byN(s, n); if (!p || p.host || s.phase !== 'lobby') return false; (s.banned ||= []).push(p.pid); s.players = s.players.filter(x => x !== p); return true; }
 // 준비: watch = 위치 없이 구경만
 export function setReady(s, n, on, { watch = false, gps = false, acc = null } = {}) {
@@ -94,6 +120,7 @@ export function start(s, now, center, rand = Math.random) {
   for (const p of picked) p.role = 'it';
   for (const p of s.players) p.role0 = p.role;
   const hide = s.cfg.hide ?? RULES.hide;
+  s.waiting = []; // 시작하면 두드리던 사람은 없던 일로
   Object.assign(s, { phase: 'count', center, t0: now, countEnd: now + RULES.count * 1000, asks: {}, denied: {}, why: null, log: [], chatAt: {} });
   s.hideEnd = s.countEnd + hide * 1000; s.endAt = s.hideEnd + s.cfg.minutes * 60000; s.nextFlash = null; s.last = null;
   s.lastIts = picked.map(p => p.n);
@@ -206,7 +233,7 @@ export function view(s, n, now) {
     players: s.players.map(p => ({ n: p.n, name: p.name, color: p.color, host: p.host, ready: p.ready, watch: p.watch, on: p.on, role: p.role, gps: p.gps, acc: p.acc, score: score(p), by: p.by, out: p.exposed && (p.n === n || me?.role !== 'run' || p.role === 'run'), age: p.pos ? now - p.pos.t : null })),
     spots, near, ask: s.asks[n] ? { by: s.asks[n].by } : null, asked: s.players.map(p => p.n).filter(k => s.asks[k]?.by === n || cooling(s, n, k, now)),
     outLeft: me?.outSince && !me.exposed ? Math.max(0, Math.ceil(RULES.grace - (now - me.outSince) / 1000)) : null,
-    left: runners(s).length, startable: startable(s), log: s.log.slice(-14), result: s.phase === 'over' ? result(s) : null,
+    left: runners(s).length, waiting: me?.host && s.phase === 'lobby' ? (s.waiting || []).map(w => ({ id: w.id, name: w.name })) : [], startable: startable(s), log: s.log.slice(-14), result: s.phase === 'over' ? result(s) : null,
   };
 }
 // 방장이 새로 고침해도 이어지게 적어 두는 것: 자리(pos·snap)는 빼고

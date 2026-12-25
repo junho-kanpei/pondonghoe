@@ -58,7 +58,7 @@ window.__king = table({
     if (clock) T.on(clock, 'click', async () => { if (ran) return; ran = true; clock.classList.add('run'); let s = order.sec; clock.replaceChildren(make('b', '', String(s))); await T.loop((_, all) => { const k = Math.max(0, Math.ceil(order.sec - all)); if (k !== s) { s = k; clock.firstChild.textContent = s; sfx.tick(); } return all >= order.sec; }); clock.firstChild.textContent = '끝!'; clock.classList.remove('run'); sfx.go(); vibrate([80, 40, 80]); });
     const fail = await Promise.race([press(ok).then(() => false), press(no).then(() => true)]); let loser = doers;
     if (fail && !order.n) { const box = make('div', 'names'); view('who', make('h2', '', '누가 걸렸어요?'), hold(box)); loser = [await new Promise(done => doers.forEach(i => { const b = btn(`name${long(P[i])}`, P[i]); b.style.setProperty('--c', PAINT[i]); T.on(b, 'click', () => done(i), { once: true }); box.append(b); }))]; }
-    const rows = P.map((x, i) => [g.who.indexOf(i), i]).sort((a, b) => a[0] - b[0]).map(([k, i]) => [k ? `${k}번` : '왕', P[i], k && k === g.back ? '받아치기' : doers.includes(i) && order.n ? '명령 받음' : '', fail && loser.includes(i)]);
+    const rows = P.map((x, i) => [g.who.indexOf(i), i]).sort((a, b) => a[0] - b[0]).map(([k, i]) => [k ? '' : '왕', P[i], k ? `카드 ${k}${k === g.back ? ' 받아치기' : doers.includes(i) && order.n ? ' 명령 받음' : ''}` : '', fail && loser.includes(i)]);
     run = streak; old = K; const best = run > 1 && T.record(run, `왕 ${run}번 연속`);
     return { title: fail ? '못 하면 룰렛!' : hit ? '왕이 당했다!' : '명령 완료!', who: fail ? loser : null, say: `${hit ? '받아치기 카드를 찍은 왕의 최후. ' : ''}${best ? `새 기록! ${K}, 왕 ${run}번 연속. ` : ''}${fail ? '명령 대신 벌칙 룰렛을 돌려요.' : '다음 왕은 누구일까요?'}`, rows };
   },

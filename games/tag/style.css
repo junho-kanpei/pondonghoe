@@ -77,3 +77,13 @@ form.say { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; 
 #people li { flex-wrap: wrap; row-gap: 0; min-width: 0; }
 .limit.tagsheet .pick .big { min-width: 0; max-width: 100%; white-space: normal; word-break: keep-all; line-height: 1.25; }
 @media (max-height: 450px) { #qr { width: 88px; height: 88px; } #lobby footer { padding-top: 6px; gap: 4px; } #lobby footer .p-btn { min-height: 46px; font-size: 21px; } #lobbySay { font-size: 15px; } }
+
+/* 입장 승인: 방장만 보는 '들어오고 싶어 하는 사람' */
+#knocks { list-style: none; display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr); }
+#knocks li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 50px; padding: 4px 12px; border-radius: 13px; background: #ffd21e; font-weight: 600; min-width: 0; }
+#knocks li.head { min-height: 0; padding: 0 4px; background: none; font-size: 14px; }
+#knocks b { font: 800 19px/1.1 var(--p-label); } #knocks em { font-style: normal; font-size: 14px; margin-right: auto; }
+#knocks .yes { border: 2.5px solid var(--p-ink); border-radius: 12px; background: #fff; font: 800 16px/1 var(--p-label); min-height: 44px; padding: 0 16px; }
+#knocks .out { border: 0; background: none; text-decoration: underline; font: 600 13px/1 var(--p-body); min-height: 44px; padding: 0 4px; }
+.tagsheet.help ol { padding-left: 1.2em; display: grid; gap: 6px; text-align: left; }
+@media (orientation: landscape) and (max-height: 430px) { [data-g="tag"] .p-start .how { display: none; } } /* 눕힌 폰: "연결이 안 돼요?" 자리 */

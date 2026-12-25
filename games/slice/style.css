@@ -55,3 +55,5 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 @media (orientation: landscape) and (max-height: 350px) { #over .stat, #over .next { display: none; } #over .sheet { gap: 6px; padding-top: 8px; } #over .lie .p-award { padding: 20px 26px 24px; } #over .p-acts .y { min-height: 44px; } #blades { margin-bottom: 4px; } #blades button { min-height: 36px; font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) { #timer.hurry, #over .sheet { animation: none; } }
 body:not(.ingame) #mute { background: none; color: var(--p-ink); font: 600 16px/1 var(--p-body); text-decoration: underline; text-underline-offset: 4px; right: calc(var(--p-sr) - 14px); top: var(--p-st); height: 44px; }
+/* 카메라를 못 켰을 때(단추 3개): 작은 화면에서 "처음으로"까지 한눈에 */
+@media (max-height: 700px) { .p-wait:has(#btnFinger:not([hidden])) .art { height: min(17dvh, 130px); } }

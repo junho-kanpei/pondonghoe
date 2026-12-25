@@ -25,11 +25,11 @@ window.__mine = table({
       miss(s); hide(s); paint(null); T.stage.className = 'mc-wait';
     }
     s.live = false; const c = s.caught, rec = T.record(s.passed, `최고 ${s.passed}번 통과`); // 끝까지 간 판만 기록. '그만'으로 나가면 여기까지 안 옴
-    const rows = P.map((_, i) => i).sort((a, b) => s.hits[b] - s.hits[a]).map(i => [`${s.hits[i]}번`, P[i], c?.i === i ? '걸림' : '', c?.i === i]);
+    const rows = P.map((_, i) => i).sort((a, b) => s.hits[b] - s.hits[a]).map(i => [c?.i === i ? '걸림' : '', P[i], `탁 ${s.hits[i]}번`, c?.i === i]);
     if (!c) { T.stage.className = 'mc-ok'; head.textContent = '모두 통과!'; sfx.win(); vibrate([40, 40, 160]); await T.sleep(1.6); return { title: '모두 통과!', good: true, say: `${MAX}번 동안 아무도 안 틀렸어요.${rec ? ' 새 기록!' : ''}`, rows }; }
     const why = { early: ['성급했다!', '색이 뜨기도 전에 눌렀어요.'], fake: ['없는 색!', `${HUES[c.cur]}${HUES[c.cur] === '연두' ? '는' : '은'} 아무도 아닌 색이에요.`], other: ['남의 색!', `${P[c.cur] ?? ''}의 ${HUES[c.cur]}인데 눌렀어요.`], slow: ['늦었다!', `${s.lim.toFixed(1)}초 안에 못 눌렀어요.`] }[c.why];
     if (c.why !== 'early') paint(c.cur); pads[c.i].classList.add('mc-bad'); pads[c.i].lastChild.textContent = '걸림!'; head.textContent = why[0]; T.stage.className = 'mc-no'; synth.tone(300, 140, 0.4, 'sawtooth', 0.25); vibrate(200);
     await T.sleep(2);
-    return { title: why[0], who: [c.i], say: `${s.passed + 1}번째에 ${why[1]}${rec ? ' 그래도 새 기록!' : ''}`, rows };
+    return { title: why[0], who: [c.i], say: `${s.passed + 1}번째에 ${why[1]}${rec && s.passed > 0 ? ' 그래도 새 기록!' : ''}`, rows };
   },
 });

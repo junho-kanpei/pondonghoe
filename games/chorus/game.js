@@ -28,7 +28,7 @@ window.__chorus = table({
         view('ask', make('h2', '', make('b', '', P[w]), '눈 뜨고, 합치면 뭐게요?'), make('div', 'acts2', hold(yes, 0.7), ...(more ? [hold(more, 0.7)] : []), hold(no, 0.7)));
         const a = await Promise.race([press(yes).then(() => 'yes'), press(no).then(() => 'no'), ...(more ? [press(more).then(() => 'more')] : [])]); if (a === 'more') { sfx.pick(); continue; } hit = a === 'yes'; break;
       }
-      view(`answer ${hit ? 'good' : ''}`, make('small', '', hit ? `${shouts}번 만에 딩동댕!` : '정답은'), make('b', '', word)); if (hit) sfx.claim(); else synth.tone(300, 120, 0.5, 'sawtooth', 0.25); vibrate(hit ? [40, 30, 40] : 200); await T.sleep(1.6);
+      view(`answer ${hit ? 'good' : ''}`, make('small', '', hit ? (shouts === 1 ? '한 번에 딩동댕!' : `${shouts}번 외쳐서 딩동댕!`) : '정답은'), make('b', '', word)); if (hit) sfx.claim(); else synth.tone(300, 120, 0.5, 'sawtooth', 0.25); vibrate(hit ? [40, 30, 40] : 200); await T.sleep(1.6);
       over = settle(g, shouts, hit); before = make('p', 'before2', `${P[w]} ${g.pts[w]}점`);
     }
     const lose = losers(g), top = Math.max(...g.pts), sum = g.pts.reduce((a, b) => a + b, 0), order = P.map((_, i) => i).sort((a, b) => g.pts[b] - g.pts[a]), best = sum > 0 && T.record(Math.round(sum / n * 100), `평균 ${(sum / n).toFixed(1)}점`); last = lose[0] ?? -1;

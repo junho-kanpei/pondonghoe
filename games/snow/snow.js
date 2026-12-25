@@ -566,7 +566,8 @@ soundButton($('mute')); show('start');
 // 다른 앱에 다녀오면: 혼자 하는 판은 멈춰 두고, 카메라를 다시 켬 (iPhone)
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden) { if (my) { my.grab = null; my.held = false; my.wipes.clear(); } if (playing && mode === 'solo') { paused = true; $('pause').hidden = false; } return; }
-  if (!video.srcObject || roomOn()) return;
+  if (roomOn()) { if (playing) keepAwake(); return; } // 카메라 없이 하는 판도 다녀오면 화면이 안 꺼지게
+  if (!video.srcObject) return;
   keepAwake();
   try { if (cameraDead(video)) await startCamera(video); else await video.play(); fit(); } catch (e) { meter.undo(); if (playing) notice('카메라가 꺼졌어요', '', 3000); else console.info(e.message); }
 });

@@ -36,6 +36,6 @@ window.__laugh = table({
       before = make('div', 'recap', make('b', '', res.cold ? `${P[r]}, 썰렁!` : `${P[r]} 대사에 ${res.list.length}명 웃음`), make('p', '', g.marks.map((m, i) => `${P[i]} ${m}`).join('  ')));
     }
     const lose = losers(g), top = Math.max(...g.marks), best = g.best > 1 && T.record(g.best, `한 번에 ${g.best}명`), order = P.map((_, i) => i).sort((a, b) => g.marks[a] - g.marks[b]); last = lose[0] ?? -1;
-    return { title: lose.length ? '빵 터졌다!' : '모두 똑같아!', who: lose, say: `${lose.length ? `${top}번이나 걸렸어요.` : `전부 ${top}번이라 벌칙 없음.`}${best ? ` 새 기록! 한 번에 ${g.best}명을 웃겼어요.` : ''}`, rows: order.map(i => [`${order.filter(j => g.marks[j] < g.marks[i]).length + 1}등`, P[i], `${g.marks[i]}번`, lose.includes(i)]) };
+    return { title: lose.length ? '빵 터졌다!' : '모두 똑같아!', who: lose, say: `${lose.length ? `${top}번이나 걸렸어요.` : `전부 ${top}번이라 벌칙 없음.`}${best ? ` 새 기록! 한 번에 ${g.best}명을 웃겼어요.` : ''}`, rows: order.map(i => [`${order.filter(j => g.marks[j] < g.marks[i]).length + 1}등`, P[i], `${g.marks[i]}번 웃음`, lose.includes(i)]) };
   },
 });

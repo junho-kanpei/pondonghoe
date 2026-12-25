@@ -526,6 +526,8 @@ setInterval(() => {
     if (n !== my.count && n <= 3 && n > 0) { my.count = n; notice(n, 'count', 950, mode === 'solo' ? '' : '둘이 같은 쪽을 봐요'); sfx.count(); }
     else if (!my.count && !my.hello) { my.hello = true; if (!sensor) notice('방향 센서가 없어 앞에만 나와요', '', 1000); }
   }
+  // 첫 파도에서 5초 넘게 한 발도 안 쏘면(뭘 할지 모르는 첫 사용자) 하는 법을 다시 알려 줌
+  if (view.phase === 'fight' && view.wave === 1 && !my.shots && live()) { my.idle = (my.idle || 0) + dt; if (my.idle > 5) { my.idle = -3; notice(sensor ? '화살표 쪽으로 몸을 돌려요' : '좀비를 직접 눌러요', 'low', 2600, sensor ? '좀비를 가운데에 맞추고 화면을 톡!' : '누르면 쏴요'); } }
   // 친구 살리기: 하트를 비추고 있기 (센서가 없으면 하트를 누르고 있기)
   const pal = view.p[1 - me], need = live() && pal?.down > 0;
   $('help').hidden = !need;
@@ -587,7 +589,9 @@ $('btnAgain').onclick = () => {
 };
 // 다른 앱에 다녀오면 카메라를 다시 켬 (iPhone)
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden || !video.srcObject || roomOn()) return;
+  if (document.hidden) return;
+  if (roomOn()) { if (playing) keepAwake(); return; } // 카메라 없이 하는 판도 다녀오면 화면이 안 꺼지게
+  if (!video.srcObject) return;
   keepAwake();
   try { if (cameraDead(video)) await startCamera(video); else await video.play(); }
   catch (e) { meter.undo(); if (playing) notice('카메라가 꺼졌어요', 'bad', 3000); else console.info(e.message); }

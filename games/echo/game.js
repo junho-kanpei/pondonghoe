@@ -11,7 +11,7 @@ window.__echo = table({
     const res = T.res = [];
     for (const team of [0, 1]) {
       T.label(''); T.stage.replaceChildren(); T.stage.className = '';
-      await T.hand({ to: NAME[1 - team], first: !team, color: LANE[1 - team], say: `화면을 ${NAME[team]}에게 보여 주고 판정해요`, button: '판정 준비됐어요', top: team ? make('p', 'ec-before', `${NAME[0]} ${res[0].hit}점`) : null });
+      await T.hand({ to: NAME[1 - team], color: LANE[1 - team], say: `${NAME[team]}이 외칠 차례! 화면을 ${NAME[team]}에게 보여 주고 판정해요`, button: '판정 준비됐어요', top: team ? make('p', 'ec-before', `${NAME[0]} ${res[0].hit}점`) : null });
       T.stage.style.setProperty('--ec', LANE[team]); await T.countdown(3, `${NAME[team]}, 서로 마주 봐요!`);
       const s = T.s = newTurn(), clock = make('b', 'ec-clock', String(TIME)), pts = make('b', 'ec-pts', '0'), topic = make('b', 'ec-topic'), cue = make('div', 'ec-cue', make('i'), make('i'), make('i'), make('b', '', '외쳐!')), no = btn('ec-no', '달랐다'), yes = btn('p-btn ec-yes', '통했다!'); let sec = TIME, step = -1;
       const put = () => { const t = T.topic = deck('echo', TOPICS); topic.textContent = t; topic.className = `ec-topic${[...t].length > 7 ? ' ec-long' : ''}`; step = -1; T.stage.classList.remove('ec-now', 'ec-good', 'ec-bad'); };

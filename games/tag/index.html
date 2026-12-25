@@ -34,6 +34,7 @@
       <input id="code" class="p-field" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="방 번호" aria-label="방 번호 6자리" autocomplete="off">
       <button id="btnJoin" class="p-btn w">들어가기</button>
       <button id="btnBack" class="p-text wide" hidden>하던 방으로 돌아가기</button>
+      <button id="btnHelp" class="p-text wide" type="button">연결이 안 돼요?</button>
     </div>
     <p id="startLine" class="tip"></p>
     <p class="tip">2~12명, 폰은 한 사람에 한 대. 차가 없는 공원·운동장에서, 아이는 어른과 같이.</p>
@@ -46,6 +47,7 @@
     <canvas id="qr" width="164" height="164" aria-label="방 주소 QR"></canvas>
     <div><small>방 번호</small><b id="tagCode" class="p-num"></b><button id="btnInvite" class="p-btn w">초대 보내기</button><p id="inviteSay" role="status"></p></div>
   </section>
+  <ul id="knocks" aria-label="들어오고 싶어 하는 사람" hidden></ul>
   <ul id="people" aria-label="들어온 사람"></ul>
   <section id="setup" hidden>
     <h2>놀이 시간</h2><div class="p-seg" id="segMinutes" role="radiogroup" aria-label="놀이 시간"></div>
@@ -55,7 +57,7 @@
   </section>
   <p id="rulesLine"></p>
   <div id="chips"><span id="gpsChip" class="chip"></span><span id="wakeChip" class="chip"></span><span id="batChip" class="chip" hidden></span></div>
-  <p id="lobbyTip">밖에서 할 거라면 와이파이를 끄고(모바일 데이터로) 들어와 보세요. 여기서 이어지면 밖에서도 이어져요.</p>
+  <p id="lobbyTip">밖으로 나가기 전에, 모두 와이파이를 끄고(모바일 데이터로) 이 방까지 들어와 보세요. 여기서 이어지면 밖에서도 이어져요. 새로 들어오는 사람은 방장이 "받기"를 눌러야 들어와요.</p>
   <footer><p id="lobbySay" role="status"></p><button id="btnReady" class="p-btn">준비 완료</button><button id="btnStart" class="p-btn" hidden>시작!</button></footer>
 </div>
 

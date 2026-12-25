@@ -344,8 +344,9 @@ soundButton($('mute')); show('start');
 document.fonts?.load?.('800 40px Hada', '케첩초만지마').then(A.clearSprites).catch(() => {});
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden) { fingers.clear(); if (g && g.phase === 'play') { paused = true; $('pause').hidden = false; } return; }
-  if (!mode.cam || !video.srcObject) return; keepAwake();
-  try { if (cameraDead(video)) await startCamera(video, 'user'); else await video.play(); } catch (e) { meter.undo(); notice('카메라가 꺼졌어요', '', 3000); console.info(e.message); }
+  if (g) keepAwake(); // 손가락으로 하는 판도 다녀오면 화면이 안 꺼지게
+  if (!mode.cam || !video.srcObject) return;
+  try { if (cameraDead(video)) await startCamera(video, 'user'); else await video.play(); } catch (e) { meter.undo(); notice('카메라 꺼짐\n손가락으로 베요', '', 3500); console.info(e.message); }
 });
 
 // 자동 시험용 (?test 가 붙을 때만)

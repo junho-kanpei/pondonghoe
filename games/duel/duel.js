@@ -530,7 +530,7 @@ requestAnimationFrame(loop);
 let lastTick = Date.now(), lastSent = 0;
 setInterval(() => {
   const now = Date.now(), dt = Math.min(500, now - lastTick); lastTick = now;
-  if (!playing || !view) return;
+  if (!playing || !view || (mode === 'solo' && document.hidden)) return; // 혼자 연습은 자리를 비운 동안 멈춤
   if (mode !== 'guest') {
     emit(L.tick(match, now));
     if (playing && now - lastSent > 500) { lastSent = now; const s = L.snapshot(match, now); net?.send({ t: 'state', state: s, events: [] }); sync(s, []); }
@@ -599,9 +599,23 @@ $('btnWheel').onclick = async () => {
 };
 $('wheelStage').addEventListener('click', () => { skip = true; });
 soundButton($('mute'));
+// 혼자 연습: 다른 앱에 다녀온 동안은 시간이 안 가게 (전화·알림 한 번에 판이 날아가지 않게)
+let awayAt = 0;
+function away(hidden) {
+  if (hidden) { awayAt ||= Date.now(); return; }
+  const d = awayAt ? Date.now() - awayAt : 0; awayAt = 0;
+  if (!d || mode !== 'solo' || !playing || !match || match.over) return;
+  for (const k of ['startsAt', 'endsAt', 'nextSupply', 'attackAt', 'nextAttack']) if (match[k] && isFinite(match[k])) match[k] += d;
+  for (const k of ['downUntil', 'safeUntil']) match[k] = match[k].map(t => (t ? t + d : 0));
+  if (match.supply) match.supply.until += d;
+  lastTick = Date.now(); sync(L.snapshot(match, Date.now()), []); notice('이어서 해요!', 'count', 900);
+}
 // 다른 앱에 다녀오면 카메라를 다시 켬 (iPhone)
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden || !video.srcObject || roomOn()) return;
+  away(document.hidden);
+  if (document.hidden) return;
+  if (roomOn()) { if (playing) keepAwake(); return; } // 카메라 없이 하는 판도 다녀오면 화면이 안 꺼지게
+  if (!video.srcObject) return;
   keepAwake();
   try { if (cameraDead(video)) await startCamera(video); else await video.play(); }
   catch (e) { if (playing) notice('카메라가 꺼졌어요', 'warn', 3000); else console.info(e.message); }

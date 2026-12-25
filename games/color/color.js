@@ -533,11 +533,16 @@ $('btnAgain').onclick = () => {
 $('code').addEventListener('input', () => { $('code').value = $('code').value.replace(/\D/g, ''); $('code').classList.remove('bad'); });
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') start('guest'); });
 document.addEventListener('visibilitychange', async () => {
-  if (document.hidden) { window.speechSynthesis?.cancel(); return; }
+  if (document.hidden) { window.speechSynthesis?.cancel(); torch(false); return; } // 화면이 꺼지면 손전등도 꺼지므로 단추 글씨를 맞춤
   if (!video.srcObject) return;
   keepAwake();
   try { if (cameraDead(video)) await startCamera(video); else await video.play(); }
-  catch (e) { meter.undo(); if (S) notice('카메라가 꺼졌어요', '', 3000); else console.info(e.message); }
+  catch (e) {
+    meter.undo();
+    // 혼자 하는 판은 카메라 없이는 못 찍으니, 멈춘 화면에 두지 않고 "다시 시도"로 보냄
+    if (S && solo() && !party.on && S.phase !== 'over') { session++; S = null; lastKind = 'solo'; waiting('카메라가 꺼졌어요', `${e.message} 이번 판은 세지 않았어요.`, { retry: true }); offerNoCam(true); }
+    else if (S) notice('카메라가 꺼졌어요', '', 3000); else console.info(e.message);
+  }
 });
 soundButton($('btnSfx'), drawStart); drawStart();
 

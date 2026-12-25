@@ -12,3 +12,5 @@
 @media (orientation: landscape) and (max-height: 560px) { #stage { grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding-top: 62px; } .pads, .pads.n3, .pads.n5, .pads.n6 { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); } .pad { height: auto; min-height: 0; } .pad b { font-size: 34px; } .note { min-height: 0; } .stop { height: 34dvh; gap: 3px; border-width: 5px; box-shadow: inset 0 -7px 0 rgb(20 22 28 / .24); } .stop b { font-size: min(13dvh, 50px); } .stop span { font-size: 17px; } .lv { border-width: 2px; border-bottom-width: 0; font-size: min(15px, calc(66dvh / var(--n))); grid-template-columns: 30px minmax(0, 1fr); } .lift b { height: 32px; font-size: 22px; } #stage h2 { font-size: 27px; } #stage.hit h2 { font-size: 54px; } }
 @media (prefers-reduced-motion: reduce) { .lv, .hit .lv.lit { animation: none; } }
 #btnQuit { background: #e3e7f0; }
+/* 흰 바탕이라 고른 인원(흰 칸)이 안 보였음 */
+.tb .p-seg { background: #dfe4ee; }

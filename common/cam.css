@@ -11,3 +11,5 @@
   repeating-linear-gradient(90deg, #0000 0 158px, #0003 158px 160px) var(--rx, 0px) 0,
   linear-gradient(#0000 calc(60% + var(--ry, 0px) + 10px), #7a5a3c 0),
   repeating-linear-gradient(90deg, #39508a 0 80px, #34497f 80px 160px) var(--rx, 0px) 0; }
+/* 카메라를 못 켰을 때(단추 3개)·카메라가 늦을 때: 작은 화면에서 "처음으로"까지 한눈에 보이게 그림을 줄임 */
+@media (max-height: 700px) { .p-wait:has(#btnNoCam, #btnReload) .art { height: min(17dvh, 130px); } .p-wait:has(#btnNoCam, #btnReload) .load:empty { display: none; } .p-wait:has(#btnNoCam, #btnReload) { gap: 10px; } }
